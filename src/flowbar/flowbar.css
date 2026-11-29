@@ -42,7 +42,7 @@
   height: 30px;
   border-radius: 22.5px;
   background: #000;
-  border: 1px solid #30302f;
+  border: 1px solid var(--vast-900);
   color: #fff;
   overflow: hidden;
   /* every change eases over 0.1 s; collapsing back to the resting line takes 0.3 s */
@@ -60,7 +60,7 @@
   width: 50px;
 }
 .fb-pill.ready:hover {
-  background: #30302f;
+  background: var(--vast-900);
   border-color: #5b5b59;
 }
 .fb-pill.recording {
@@ -90,8 +90,8 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #4d4a42;
-  color: #fcfcfb;
+  background: var(--sand-950);
+  color: var(--sand-50);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -184,20 +184,20 @@
   height: 30px;
   border-radius: 999px;
   background: #000;
-  border: 1.5px solid #30302f;
+  border: 1.5px solid var(--vast-900);
   color: #fff;
   display: grid;
   place-items: center;
 }
 .fb-disc:hover {
-  background: #30302f;
+  background: var(--vast-900);
   border-color: #5b5b59;
 }
 .fb-tip {
   padding: 6px 14px;
   border-radius: 34px;
   background: #000;
-  border: 1px solid #30302f;
+  border: 1px solid var(--vast-900);
   color: #fff;
   white-space: nowrap;
   animation: fade-in 0.12s;

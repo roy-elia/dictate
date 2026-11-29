@@ -34,7 +34,7 @@
   --mono: 'Google Sans Code', ui-monospace, monospace;
   --ease: cubic-bezier(0.05, 0.6, 0.4, 0.95);
   --sidebar-bg: var(--background-tertiary);
-  --lumen-text: #ffffeb;
+  --lumen-text: var(--sand-50);
 }
 [data-theme='dark'] {
   --muted-hover: var(--vast-900);
@@ -741,7 +741,7 @@ h4 {
   flex-direction: column;
   gap: 12px;
   color: var(--lumen-text);
-  background: #1a1a1a;
+  background: var(--vast-950);
   flex-shrink: 0;
 }
 .hero-bg {
@@ -793,7 +793,7 @@ h4 {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgb(26 26 26 / 0.3);
+  background: rgb(14 17 28 / 0.3);
   z-index: 800;
   display: grid;
   place-items: center;
