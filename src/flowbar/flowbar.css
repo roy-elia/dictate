@@ -61,7 +61,7 @@
 }
 .fb-pill.ready:hover {
   background: var(--vast-900);
-  border-color: #5b5b59;
+  border-color: var(--sand-700);
 }
 .fb-pill.recording {
   width: 73px;
@@ -97,7 +97,7 @@
   flex-shrink: 0;
 }
 .fb-round:hover {
-  background: #5b5b59;
+  background: var(--sand-700);
 }
 .fb-wave {
   /* waveform: 10 bars, 2 px wide and 2 px apart, scaled by the smoothed mic level (--audio-scale) */
@@ -191,7 +191,7 @@
 }
 .fb-disc:hover {
   background: var(--vast-900);
-  border-color: #5b5b59;
+  border-color: var(--sand-700);
 }
 .fb-tip {
   padding: 6px 14px;
