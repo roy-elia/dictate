@@ -1,4 +1,4 @@
-Roy Flow bundles the following fonts in public/fonts/. All are licensed under the
+Dictate bundles the following fonts in public/fonts/. All are licensed under the
 SIL Open Font License, Version 1.1 (https://openfontlicense.org/open-font-license-official-text/).
 
 - Figtree (UI typeface) - Copyright The Figtree Project Authors (Erik Kennedy)

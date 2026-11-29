@@ -144,7 +144,7 @@ export function TranscriptCard({
   else if (hint && live)
     banner = (
       <div className="tc-banner">
-        <span>After the meeting, Roy Flow will tidy the transcript and write your notes</span>
+        <span>After the meeting, Dictate will tidy the transcript and write your notes</span>
         <button
           className="icon-btn xs"
           aria-label="Dismiss"
@@ -503,7 +503,7 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
         <button className="btn btn-secondary btn-sm" onClick={() => copy(noteMarkdown(m), 'Note copied — paste it anywhere to share')}>
           Share
         </button>
-        <button className="icon-btn" data-tip="Copy link" aria-label="Copy link" onClick={() => copy(`royflow://open/notetaker?meeting=${m.id}`, 'Link copied')}>
+        <button className="icon-btn" data-tip="Copy link" aria-label="Copy link" onClick={() => copy(`dictate://open/notetaker?meeting=${m.id}`, 'Link copied')}>
           <Link size={16} />
         </button>
         <button className="icon-btn" data-tip="Newer (J)" aria-label="Newer note" disabled={!list[i - 1]} onClick={() => list[i - 1] && setOpen(list[i - 1].id)}>
@@ -540,7 +540,7 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
           {tab === 'thoughts' && (
             <textarea
               className="nn-thoughts"
-              placeholder="Write your notes here. Roy Flow adds them to the summary."
+              placeholder="Write your notes here. Dictate adds them to the summary."
               value={thoughts}
               onChange={(e) => {
                 setThoughts(e.target.value);
@@ -669,7 +669,7 @@ export function LiveNoteApp() {
       <div className="ln-top">
         <span style={{ flex: 1 }} />
         {st.id && (
-          <button className="icon-btn" data-tip="Open in Roy Flow" aria-label="Open in Roy Flow" onClick={() => st.id && native?.invoke('meeting:open', { id: st.id })}>
+          <button className="icon-btn" data-tip="Open in Dictate" aria-label="Open in Dictate" onClick={() => st.id && native?.invoke('meeting:open', { id: st.id })}>
             <ArrowUpRight size={17} />
           </button>
         )}
@@ -693,7 +693,7 @@ export function LiveNoteApp() {
           {st.engine === 'apple' && <span className="nn-chip muted">Apple Speech</span>}
           {st.systemAudio === 'on' && <span className="nn-chip" title="Your mic is You; your Mac's sound (the call) is Them">You + Them</span>}
           {st.systemAudio === 'error' && (
-            <span className="nn-chip muted" title="Roy Flow can't hear your Mac's sound, so only your mic is transcribed. Allow audio capture for Roy Flow in System Settings › Privacy & Security.">
+            <span className="nn-chip muted" title="Dictate can't hear your Mac's sound, so only your mic is transcribed. Allow audio capture for Dictate in System Settings › Privacy & Security.">
               Mic only
             </span>
           )}
@@ -703,7 +703,7 @@ export function LiveNoteApp() {
           {tab === 'thoughts' && (
             <textarea
               className="nn-thoughts"
-              placeholder="Write your notes here. Roy Flow adds them to the summary at the end."
+              placeholder="Write your notes here. Dictate adds them to the summary at the end."
               value={thoughts}
               onChange={(e) => {
                 setThoughts(e.target.value);

@@ -23,7 +23,7 @@ function phraseRe(phrase: string, suffix = ''): RegExp {
 export function applyDictionary(text: string, dictionary: PipelineWord[]): { text: string; count: number } {
   let out = text;
   let count = 0;
-  // longest first, so "Roy Flow" wins over "Roy"
+  // longest first, so "Visual Studio" wins over "Visual"
   const words = [...dictionary].filter((w) => (w.misspelling || w.word)?.trim()).sort((x, y) => (y.misspelling || y.word).length - (x.misspelling || x.word).length);
   for (const w of words) {
     out = out.replace(phraseRe(w.misspelling || w.word), (m) => {

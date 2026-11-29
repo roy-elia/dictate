@@ -1,4 +1,4 @@
-/* Roy Flow: Electron main process.
+/* Dictate: Electron main process.
    Windows follow analysis/wispr-flow/REPORT.md Appendix A §1: a hub window (1350x850, min 1140x750,
    hidden title bar with native traffic lights at 16,15) and a transparent, frameless, always-on-top,
    click-through "status" panel that hosts the Flow Bar; plus a Scratchpad window.
@@ -14,7 +14,8 @@ import { buildAppMenu, buildTrayMenu, type MenuContext, type MenuSnapshot } from
 import * as ai from './ai';
 import { audioDir, audioPath, getData, hasData, loadData, patchData, pruneAudio, saveNow, wipeAll } from './data';
 import { rmSync } from 'node:fs';
-import { migrateModels, WhisperServer } from './whisper';
+import { WhisperServer } from './whisper';
+import { migrateAppFolder, PREVIOUS_NAME } from './migrate';
 import { Parakeet, PARAKEET_LANGS } from './parakeet';
 import { parseTranscript } from '../src/shared/importTranscript';
 import { addUsage, budgetState, budgetUsd, currentMonth, featureOn, FEATURE_LABEL, modelFor, usd, type AiFeature, type UsageMonth } from '../src/shared/aiUsage';
@@ -46,33 +47,35 @@ import {
   type WhisperStatus,
 } from '../src/shared/ipc';
 
-const DEV_URL = process.env.ROYFLOW_DEV_URL; // set by `npm run app:dev`
+const DEV_URL = process.env.DICTATE_DEV_URL; // set by `npm run app:dev`
 const isDev = !!DEV_URL;
 const APP_ROOT = path.join(__dirname, '..');
 const DIST = path.join(APP_ROOT, 'dist');
 const PRELOAD = path.join(__dirname, 'preload.cjs');
 const RES = app.isPackaged ? process.resourcesPath : APP_ROOT;
-const HELPER_BIN = app.isPackaged ? path.join(process.resourcesPath, 'RoyFlowHelper') : path.join(APP_ROOT, 'native/build/RoyFlowHelper');
+const HELPER_BIN = app.isPackaged ? path.join(process.resourcesPath, 'DictateHelper') : path.join(APP_ROOT, 'native/build/DictateHelper');
 const TRAY_ICON = app.isPackaged ? path.join(RES, 'tray/trayTemplate.png') : path.join(APP_ROOT, 'resources/trayTemplate.png');
 const SOUNDS = app.isPackaged ? path.join(RES, 'sounds') : path.join(APP_ROOT, 'resources/sounds');
-const PARAKEET_BIN = app.isPackaged ? path.join(process.resourcesPath, 'RoyFlowParakeet') : path.join(APP_ROOT, 'native/build/RoyFlowParakeet');
+const PARAKEET_BIN = app.isPackaged ? path.join(process.resourcesPath, 'DictateParakeet') : path.join(APP_ROOT, 'native/build/DictateParakeet');
 const WHISPER_BIN = app.isPackaged ? path.join(RES, 'whisper/whisper-server') : path.join(APP_ROOT, 'vendor/whisper/whisper-server');
-/** test-only: `ROYFLOW_SELFTEST_WAV=x.wav "Roy Flow.app/Contents/MacOS/Roy Flow"` runs the WAV through the Whisper
+/** test-only: `DICTATE_SELFTEST_WAV=x.wav "Dictate.app/Contents/MacOS/Dictate"` runs the WAV through the Whisper
     engine path, logs the transcript and quits (does not touch the running app or its data) */
-const SELFTEST_WAV = process.env.ROYFLOW_SELFTEST_WAV;
-const TEST_AUDIO = process.env.ROYFLOW_TEST_AUDIO;
+const SELFTEST_WAV = process.env.DICTATE_SELFTEST_WAV;
+const TEST_AUDIO = process.env.DICTATE_TEST_AUDIO;
 
 const HUB = { width: 1350, height: 850, minWidth: 1140, minHeight: 750 };
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'";
 
-app.setName('Roy Flow');
+app.setName('Dictate');
+// one-time move of the data folder from the app's previous name (before anything creates the new folder)
+migrateAppFolder(app.getPath('appData'), PREVIOUS_NAME, 'Dictate', log);
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 if (!SELFTEST_WAV && !app.requestSingleInstanceLock()) {
   app.exit(0); // another copy is running (quit requests are turned into "close windows" below)
 }
 
-/* ------------------------------------------------------------------ log file (~/Library/Logs/Roy Flow/main.log) */
+/* ------------------------------------------------------------------ log file (~/Library/Logs/Dictate/main.log) */
 function log(...parts: unknown[]) {
   const line = `${new Date().toISOString()} ${parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join(' ')}`;
   console.log(line);
@@ -144,7 +147,7 @@ function notice(text: string, tone?: 'error', action?: { id: string; label: stri
 
 function loadPage(win: BrowserWindow, page: 'index.html' | 'flowbar.html', query = '') {
   if (DEV_URL) win.loadURL(`${DEV_URL}/${page}${query}`);
-  else win.loadURL(`app://roy-flow/${page}${query}`);
+  else win.loadURL(`app://dictate/${page}${query}`);
 }
 
 function serveDist() {
@@ -186,7 +189,7 @@ function createHub(show: boolean) {
   const saved = readJson<Bounds>('window-state.json', { width: HUB.width, height: HUB.height });
   const pos = visibleOnSomeDisplay(saved) ? { x: saved.x, y: saved.y } : {};
   hub = new BrowserWindow({
-    title: 'Roy Flow',
+    title: 'Dictate',
     width: Math.max(saved.width, HUB.minWidth),
     height: Math.max(saved.height, HUB.minHeight),
     ...pos,
@@ -416,7 +419,7 @@ function createBar() {
     title: 'Flow Bar',
     webPreferences: { ...webPreferences, spellcheck: false, backgroundThrottling: false },
   });
-  // keep the capsule out of Mission Control and App Exposé, where it showed up as a "Roy Flow" window
+  // keep the capsule out of Mission Control and App Exposé, where it showed up as a "Dictate" window
   bar.setHiddenInMissionControl(true);
   bar.setAlwaysOnTop(true, 'screen-saver');
   bar.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
@@ -565,7 +568,7 @@ async function startDictation(how: 'toggle' | 'ptt') {
   if (keepAudio) {
     mkdirSync(audioDir(), { recursive: true });
     record = path.join(audioDir(), `${pendingId}.wav`);
-  } else if (dictEngine === 'whisper') record = path.join(app.getPath('temp'), `royflow-${pendingId}.wav`);
+  } else if (dictEngine === 'whisper') record = path.join(app.getPath('temp'), `dictate-${pendingId}.wav`);
   session = 'dictation';
   const ok = helper.send({
     cmd: 'start',
@@ -582,7 +585,7 @@ async function startDictation(how: 'toggle' | 'ptt') {
   armCap();
 }
 
-/* ---- 20-minute cap on one dictation, with a warning a minute before (RoyFlow) */
+/* ---- 20-minute cap on one dictation, with a warning a minute before */
 const MAX_DICTATION_MS = 20 * 60_000;
 const CAP_WARN_MS = 60_000;
 let capTimers: NodeJS.Timeout[] = [];
@@ -615,24 +618,18 @@ let dictEngine: 'whisper' | 'apple' = 'apple';
 let engineNote: string | undefined;
 const lastEngineNote = new Map<string, number>();
 const MODELS_DIR = () => path.join(app.getPath('userData'), 'models');
-/** where RoyFlow (the retired app) kept its models */
-const OLD_MODELS_DIR = () => path.join(app.getPath('appData'), 'RoyFlow', 'models');
 
 function initWhisper() {
   if (whisper) return;
-  // first run: take over the models RoyFlow already downloaded (a rename on the same volume, no copy)
-  migrateModels(OLD_MODELS_DIR(), MODELS_DIR(), undefined, log);
-  let dir = MODELS_DIR();
-  // the move failed (other volume?): use them where they are rather than downloading 1.7 GB again
-  if (!readdirSafe(dir).some((n) => n.endsWith('.bin')) && readdirSafe(OLD_MODELS_DIR()).some((n) => n.endsWith('.bin'))) dir = OLD_MODELS_DIR();
+  const dir = MODELS_DIR();
   whisper = new WhisperServer({ bin: WHISPER_BIN, modelsDir: dir, stateFile: userFile('whisper-state.json'), log });
   parakeet = new Parakeet(PARAKEET_BIN, dir, log);
   parakeet.on('status', (st) => broadcast('parakeet:status', st));
-  if (process.env.ROYFLOW_SELFTEST_FEATURES) setTimeout(() => void runFeatureSelfTest(process.env.ROYFLOW_SELFTEST_FEATURES!), 8000);
-  // test-only (ROYFLOW_TEST_AUDIO + ROYFLOW_TEST_RUNS=n): n timed hands-free dictations after idle gaps
-  if (TEST_AUDIO && process.env.ROYFLOW_TEST_RUNS)
+  if (process.env.DICTATE_SELFTEST_FEATURES) setTimeout(() => void runFeatureSelfTest(process.env.DICTATE_SELFTEST_FEATURES!), 8000);
+  // test-only (DICTATE_TEST_AUDIO + DICTATE_TEST_RUNS=n): n timed hands-free dictations after idle gaps
+  if (TEST_AUDIO && process.env.DICTATE_TEST_RUNS)
     parakeet.once('ready', async () => {
-      for (let i = 0; i < Number(process.env.ROYFLOW_TEST_RUNS); i++) {
+      for (let i = 0; i < Number(process.env.DICTATE_TEST_RUNS); i++) {
         await new Promise((r) => setTimeout(r, 20_000 + (i % 2) * 40_000)); // idle 20 s or 60 s
         await startDictation('toggle');
         await new Promise((r) => setTimeout(r, 2500));
@@ -788,8 +785,8 @@ async function stopDictation() {
   let fin = await finishRecording();
   session = null;
   if (TEST_AUDIO) {
-    // test-only (ROYFLOW_TEST_AUDIO): use a known recording instead of the mic, so end-to-end timing can be measured
-    const tmp = path.join(app.getPath('temp'), `royflow-test-${Date.now()}.wav`);
+    // test-only (DICTATE_TEST_AUDIO): use a known recording instead of the mic, so end-to-end timing can be measured
+    const tmp = path.join(app.getPath('temp'), `dictate-test-${Date.now()}.wav`);
     copyFileSync(TEST_AUDIO, tmp);
     fin = { ...fin, audio: tmp, engine: 'whisper', temp: true };
   }
@@ -840,8 +837,8 @@ async function deliver(raw: string, fin: Final, id: string, ts: number, app: { b
   const { text: spoken, enter } = splitPressEnter(raw);
   raw = spoken;
   const out = raw ? await processDictation(raw, app) : { text: '', fixes: 0, dictFixes: 0, engine: 'rules' as const, note: undefined };
-  // optional, off by default: "Spoken with Roy Flow" under emails (Wispr's email signature)
-  if (out.text && setting('emailSignature', false) && categoryFor(app.bundleId) === 'email') out.text += '\n\nSpoken with Roy Flow';
+  // optional, off by default: "Spoken with Dictate" under emails (Wispr's email signature)
+  if (out.text && setting('emailSignature', false) && categoryFor(app.bundleId) === 'email') out.text += '\n\nSpoken with Dictate';
   // optional, off by default: in chat apps each sentence goes out as its own message (Wispr's stacked messages)
   const parts = out.text && !enter && setting('stackedMessages', false) && ['personal', 'work'].includes(categoryFor(app.bundleId)) ? stackMessages(out.text) : [out.text];
   let res: { pasted: boolean; reason?: string } = { pasted: true };
@@ -942,7 +939,7 @@ async function undoCancel() {
   setPhase('idle');
 }
 
-/* ------------------------------------------------------------------ auto-learn from edits (RoyFlow learn.js)
+/* ------------------------------------------------------------------ auto-learn from edits
    After a paste, read the focused field (AXValue via the helper; secure fields are skipped). A few seconds later,
    if the user fixed a word we got wrong, add the corrected spelling to the dictionary. */
 interface LearnWatch {
@@ -1002,7 +999,7 @@ function learnBeforeDictation() {
   void learnCheck(w).finally(() => learnWatch === w && clearLearn());
 }
 
-/* ------------------------------------------------------------------ Focus Mode (RoyFlow): hide listed apps while they are frontmost */
+/* ------------------------------------------------------------------ Focus Mode: hide listed apps while they are frontmost */
 const focusApps = () =>
   setting('focusApps', '')
     .split('\n')
@@ -1122,7 +1119,7 @@ let commandRun: { kind: 'command' | 'instruct'; selection: Promise<string>; scre
 async function captureSelection(): Promise<string> {
   if (!(await accessibilityTrusted())) return '';
   const saved = await saveClipboard();
-  const sentinel = `⁣royflow-${Date.now()}`;
+  const sentinel = `⁣dictate-${Date.now()}`;
   await clipboard.writeText(sentinel);
   await helper.request({ cmd: 'copy' }, 'copied', 1000);
   let selection = '';
@@ -1181,7 +1178,7 @@ async function transformHotkey(id: string) {
   const saved = await saveClipboard();
   let selection = '';
   if (await accessibilityTrusted()) {
-    const sentinel = `⁣royflow-${Date.now()}`;
+    const sentinel = `⁣dictate-${Date.now()}`;
     await clipboard.writeText(sentinel);
     await helper.request({ cmd: 'copy' }, 'copied', 1000);
     for (let i = 0; i < 12; i++) {
@@ -1430,7 +1427,7 @@ async function startMeeting(title?: string, resumeId?: string): Promise<{ ok: bo
     timers: [],
     warned: false,
     engine,
-    chunkDir: engine === 'whisper' ? path.join(app.getPath('temp'), `royflow-meeting-${id}-${now}`) : undefined,
+    chunkDir: engine === 'whisper' ? path.join(app.getPath('temp'), `dictate-meeting-${id}-${now}`) : undefined,
     queue: Promise.resolve(),
     pending: 0,
     langVotes: {},
@@ -1688,9 +1685,9 @@ async function summarize(m: Meeting): Promise<{ ok: boolean; error?: string }> {
 const toggleMeeting = () => (meeting ? void stopMeeting() : void startMeeting().then((r) => !r.ok && notice(r.error ?? 'Could not start Notetaker', 'error')));
 
 /* ------------------------------------------------------------------ helper messages */
-/** test-only: ROYFLOW_MEETING_TRACE=1 writes the arrival time of every live word update and chunk to
+/** test-only: DICTATE_MEETING_TRACE=1 writes the arrival time of every live word update and chunk to
     logs/meeting-trace.ndjson, to measure how quickly words appear */
-const MEETING_TRACE = process.env.ROYFLOW_MEETING_TRACE ? path.join(app.getPath('logs'), 'meeting-trace.ndjson') : null;
+const MEETING_TRACE = process.env.DICTATE_MEETING_TRACE ? path.join(app.getPath('logs'), 'meeting-trace.ndjson') : null;
 helper.on('message', (m: HelperMessage) => {
   if (MEETING_TRACE && session === 'meeting' && ['chunk', 'system'].includes(m.type))
     appendFileSync(MEETING_TRACE, JSON.stringify({ ms: Date.now(), type: m.type, source: m.source, text: m.text ?? m.heard, start: m.start, seconds: m.seconds }) + '\n');
@@ -1730,7 +1727,7 @@ helper.on('message', (m: HelperMessage) => {
     case 'authorizing':
       if (phase === 'recording') {
         permissionHint = true;
-        interim = m.service === 'speech' ? 'Allow Speech Recognition for Roy Flow in the system prompt, then dictate again.' : 'Allow microphone access for Roy Flow in the system prompt, then dictate again.';
+        interim = m.service === 'speech' ? 'Allow Speech Recognition for Dictate in the system prompt, then dictate again.' : 'Allow microphone access for Dictate in the system prompt, then dictate again.';
         broadcast('dictation:status', { phase, interim });
       }
       break;
@@ -2004,7 +2001,7 @@ async function pasteText(text: string, restore?: ClipboardItem[]): Promise<{ pas
   const r = await helper.request<{ type: 'pasted'; ok: boolean; reason?: string }>({ cmd: 'paste' }, 'pasted');
   if (r?.reason === 'accessibility') {
     void checkAccess(false);
-    return { pasted: false, reason: 'Copied to the clipboard. Allow Accessibility access so Roy Flow can paste for you.' };
+    return { pasted: false, reason: 'Copied to the clipboard. Allow Accessibility access so Dictate can paste for you.' };
   }
   if (!r?.ok) return { pasted: false, reason: 'Copied to the clipboard (paste failed).' };
   // give the target app time to read the pasteboard, then put back what was there
@@ -2169,7 +2166,7 @@ function startupAnnouncements() {
   if (!announced[v]) {
     announced[v] = true;
     changed = true;
-    if (Object.keys(announced).some((k) => k.startsWith('version-') && k !== v)) notify(`Roy Flow ${app.getVersion()}`, 'Shortcuts, Claude-powered Transforms and Notetaker summaries are here.', 'announcement');
+    if (Object.keys(announced).some((k) => k.startsWith('version-') && k !== v)) notify(`Dictate ${app.getVersion()}`, 'Shortcuts, Claude-powered Transforms and Notetaker summaries are here.', 'announcement');
   }
   if (!ai.hasKey() && !announced['tip-ai-key']) {
     announced['tip-ai-key'] = true;
@@ -2236,7 +2233,7 @@ function createTray() {
   const img = nativeImage.createFromPath(TRAY_ICON);
   img.setTemplateImage(true);
   tray = new Tray(img);
-  tray.setToolTip('Roy Flow');
+  tray.setToolTip('Dictate');
   tray.on('mouse-down', () => void refreshDevices());
   rebuildMenus();
 }
@@ -2326,10 +2323,10 @@ function wireIpc() {
     onDataChanged(prev, Object.keys(p));
   });
   ipcMain.handle('store:export', async () => {
-    const def = path.join(app.getPath('downloads'), `roy-flow-data-${new Date().toISOString().slice(0, 10)}.json`);
+    const def = path.join(app.getPath('downloads'), `dictate-data-${new Date().toISOString().slice(0, 10)}.json`);
     const r = hub ? await dialog.showSaveDialog(hub, { defaultPath: def, filters: [{ name: 'JSON', extensions: ['json'] }] }) : await dialog.showSaveDialog({ defaultPath: def });
     if (r.canceled || !r.filePath) return { ok: false };
-    writeFileSync(r.filePath, JSON.stringify({ exportedAt: new Date().toISOString(), app: 'Roy Flow', version: app.getVersion(), data: getData() }, null, 2));
+    writeFileSync(r.filePath, JSON.stringify({ exportedAt: new Date().toISOString(), app: 'Dictate', version: app.getVersion(), data: getData() }, null, 2));
     return { ok: true, path: r.filePath };
   });
   ipcMain.handle('store:reset', async () => {
@@ -2579,13 +2576,13 @@ function wireIpc() {
     const names = new Set<string>();
     for (const d of ['/Applications', '/System/Applications', path.join(app.getPath('home'), 'Applications')])
       for (const f of readdirSafe(d)) if (f.endsWith('.app')) names.add(f.slice(0, -4));
-    names.delete('Roy Flow');
+    names.delete('Dictate');
     return [...names].sort((a, b) => a.localeCompare(b));
   });
-  ipcMain.handle('notify:test', () => notify('Notifications are on', 'Roy Flow will let you know about milestones and meetings.', 'milestone'));
+  ipcMain.handle('notify:test', () => notify('Notifications are on', 'Dictate will let you know about milestones and meetings.', 'milestone'));
 }
 
-/* ------------------------------------------------------------------ latency test (test-only: `open -a "Roy Flow" --args --latency-test a.wav,b.wav --latency-out out.json`)
+/* ------------------------------------------------------------------ latency test (test-only: `open -a "Dictate" --args --latency-test a.wav,b.wav --latency-out out.json`)
    Runs the helper's --file mode as a child of the app, so it uses the app's Speech Recognition permission. */
 function runLatencyTest() {
   const argv = process.argv;
@@ -2615,7 +2612,7 @@ function runLatencyTest() {
 app.on('second-instance', () => showHub());
 app.on('activate', () => showHub());
 /** Cmd+Q and the Dock's Quit close the windows only; like Wispr Flow, the capsule and shortcuts keep running.
-    A real quit comes from the menu-bar icon (Quit Roy Flow), a relaunch, or logout/shutdown. */
+    A real quit comes from the menu-bar icon (Quit Dictate), a relaunch, or logout/shutdown. */
 function closeWindows() {
   for (const w of [hub, scratch, live]) if (w && !w.isDestroyed()) w.close();
   applyDockPolicy();
@@ -2637,7 +2634,7 @@ async function logMetrics(show = false) {
   const snapshot = { at: new Date().toISOString(), hub: !!hub && !hub.isDestroyed() ? (hub.isVisible() ? 'visible' : 'hidden') : 'closed', phase, electronRssMB: Math.round(total), helperPid, procs };
   log('[metrics]', snapshot);
   writeJson('metrics.json', snapshot);
-  if (show) dialog.showMessageBox({ type: 'info', message: `Roy Flow uses ${Math.round(total)} MB (Electron processes)`, detail: procs.map((p) => `${p.type}${p.name ? ` (${p.name})` : ''}: ${p.rssMB} MB, ${p.cpu}% CPU`).join('\n') + '\n\nThe native helper is not included. Details were written to main.log.', buttons: ['OK'] });
+  if (show) dialog.showMessageBox({ type: 'info', message: `Dictate uses ${Math.round(total)} MB (Electron processes)`, detail: procs.map((p) => `${p.type}${p.name ? ` (${p.name})` : ''}: ${p.rssMB} MB, ${p.cpu}% CPU`).join('\n') + '\n\nThe native helper is not included. Details were written to main.log.', buttons: ['OK'] });
 }
 process.on('SIGUSR2', () => void logMetrics());
 
@@ -2656,7 +2653,7 @@ app.on('window-all-closed', () => {
 
 /* ------------------------------------------------------------------ Whisper self-test (test-only, see SELFTEST_WAV) */
 async function runWhisperSelfTest(file: string) {
-  const out = process.env.ROYFLOW_SELFTEST_OUT || path.join(app.getPath('logs'), 'whisper-selftest.json');
+  const out = process.env.DICTATE_SELFTEST_OUT || path.join(app.getPath('logs'), 'whisper-selftest.json');
   const result: Record<string, unknown> = { file, at: new Date().toISOString(), bin: WHISPER_BIN };
   let code = 1;
   try {
@@ -2678,10 +2675,10 @@ async function runWhisperSelfTest(file: string) {
     result.cleaned = cleanUp(applyDictionary(fin.text, dict).text, 'Medium');
     log('[selftest] transcript:', fin.text);
     code = fin.text.trim() ? 0 : 2;
-    if (process.env.ROYFLOW_SELFTEST_LATENCY) {
+    if (process.env.DICTATE_SELFTEST_LATENCY) {
       // dictation latency after idle, like real use: wait, wake on "key-down", speak (1 s), then transcribe
       const runs: { file: string; idleS: number; transcribeMs: number }[] = [];
-      for (const f of process.env.ROYFLOW_SELFTEST_LATENCY.split(',')) {
+      for (const f of process.env.DICTATE_SELFTEST_LATENCY.split(',')) {
         for (const idleS of [20, 60]) {
           await new Promise((r) => setTimeout(r, idleS * 1000));
           if (useParakeet()) parakeet.warm();
@@ -2694,17 +2691,17 @@ async function runWhisperSelfTest(file: string) {
       }
       result.latency = runs;
     }
-    if (process.env.ROYFLOW_SELFTEST_AI) {
+    if (process.env.DICTATE_SELFTEST_AI) {
       // one real key test (Haiku, a few tokens) through the spending controls
       result.aiTest = await ai.testKey();
       result.aiUsage = aiUsageStatus();
     }
-    if (process.env.ROYFLOW_SELFTEST_MEETING) {
+    if (process.env.DICTATE_SELFTEST_MEETING) {
       // the Notetaker path: two helper chunks -> ordered Whisper transcription with language detection
       const now = Date.now();
       const run: MeetingRun = {
         id: 'selftest', startedAt: now, title: 'New note', segments: [], partial: '', lastVoice: now, timers: [], warned: false, engine: 'whisper',
-        chunkDir: path.join(app.getPath('temp'), `royflow-meeting-selftest-${now}`), queue: Promise.resolve(), pending: 0, langVotes: {}, translate: false,
+        chunkDir: path.join(app.getPath('temp'), `dictate-meeting-selftest-${now}`), queue: Promise.resolve(), pending: 0, langVotes: {}, translate: false,
         thoughts: '', offset: 0, resumed: false, stage: 'recording', live: { mic: '', system: '' }, liveIdx: { mic: -1, system: -1 }, waiting: [],
       };
       mkdirSync(run.chunkDir!, { recursive: true });
@@ -2734,7 +2731,7 @@ async function runWhisperSelfTest(file: string) {
 }
 
 
-/* ------------------------------------------------------------------ feature self-test (test-only, ROYFLOW_SELFTEST_FEATURES=<out.json>)
+/* ------------------------------------------------------------------ feature self-test (test-only, DICTATE_SELFTEST_FEATURES=<out.json>)
    Exercises the new Flow Bar and AI features through their real code paths without pasting or pressing keys
    in any app; writes pass/fail per feature. */
 async function runFeatureSelfTest(out: string) {

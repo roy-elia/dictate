@@ -53,8 +53,8 @@ describe('styleText', () => {
 
 describe('dictionary', () => {
   it('fixes casing and misspellings as whole words', () => {
-    const r = applyDictionary('i use roy flow and github daily, not githubby', [{ word: 'Roy Flow' }, { word: 'GitHub' }]);
-    expect(r.text).toBe('i use Roy Flow and GitHub daily, not githubby');
+    const r = applyDictionary('i use visual studio and github daily, not githubby', [{ word: 'Visual Studio' }, { word: 'GitHub' }]);
+    expect(r.text).toBe('i use Visual Studio and GitHub daily, not githubby');
     expect(r.count).toBe(2);
   });
   it('replaces a misspelling with the word', () => {
@@ -64,7 +64,7 @@ describe('dictionary', () => {
     expect(applyDictionary('I write c++ and .net code', [{ word: 'C++' }, { word: '.NET' }]).text).toBe('I write C++ and .NET code');
   });
   it('prefers the longest entry', () => {
-    expect(applyDictionary('roy flow rocks', [{ word: 'Roy' }, { word: 'Roy Flow' }]).text).toBe('Roy Flow rocks');
+    expect(applyDictionary('visual studio rocks', [{ word: 'Visual' }, { word: 'Visual Studio' }]).text).toBe('Visual Studio rocks');
   });
   it('does not count an already-correct word', () => {
     expect(applyDictionary('GitHub', [{ word: 'GitHub' }]).count).toBe(0);

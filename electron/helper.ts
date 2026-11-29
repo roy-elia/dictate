@@ -7,7 +7,7 @@ export interface HelperMessage {
   [k: string]: unknown;
 }
 
-/** Owns the RoyFlowHelper child process and its line-delimited JSON protocol. */
+/** Owns the DictateHelper child process and its line-delimited JSON protocol. */
 export class Helper extends EventEmitter {
   private proc: ChildProcessWithoutNullStreams | null = null;
   private buf = '';

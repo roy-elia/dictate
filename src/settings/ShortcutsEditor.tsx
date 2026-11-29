@@ -196,7 +196,7 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const fnUsed = Object.values(map).some((cs) => cs.some((c) => c.includes('fn')));
 
   return (
-    <Dialog title="Shortcuts" subtitle="Choose your preferred shortcuts for using Roy Flow. Click a shortcut, then press the new keys." onClose={() => (rec ? stop() : onClose())}
+    <Dialog title="Shortcuts" subtitle="Choose your preferred shortcuts for using Dictate. Click a shortcut, then press the new keys." onClose={() => (rec ? stop() : onClose())}
       width={720}
       actions={
         <div className="sc-footer">

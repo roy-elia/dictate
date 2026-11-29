@@ -44,7 +44,7 @@ export const BASE_ACTIONS: HotkeyAction[] = [
   { id: 'scratchpad', label: 'Open Scratchpad', desc: 'Open the Scratchpad window' },
   { id: 'notetaker', label: 'Start Notetaker', desc: 'Start or stop recording a meeting note' },
   { id: 'viewChanges', label: 'View changes', desc: 'Compare the text before and after the last Transform', when: 'changes' },
-  { id: 'openApp', label: 'Open Roy Flow', desc: 'Bring the Roy Flow window to the front' },
+  { id: 'openApp', label: 'Open Dictate', desc: 'Bring the Dictate window to the front' },
 ];
 
 export const DEFAULT_HOTKEYS: HotkeyMap = {

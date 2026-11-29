@@ -1,5 +1,5 @@
-/* Auto-learn (ported from RoyFlow's dictation/learn.js): after a dictation is pasted, main reads the text field
-   again a little later. If the user corrected a word we got wrong ("roy flow" -> "RoyFlow", "Dominik" -> "Dominic"),
+/* Auto-learn: after a dictation is pasted, main reads the text field
+   again a little later. If the user corrected a word we got wrong ("git hub" -> "GitHub", "Dominik" -> "Dominic"),
    the corrected spelling is added to the dictionary.
 
    Only small, word-for-word fixes count: a replaced word must look like the original (similar letters) and the edit
@@ -47,7 +47,7 @@ export function correctionPairs(pasted: string, before: string | null | undefine
   const removed = minus(words(before), words(after)).filter((w) => pastedWords.includes(w));
   const added = minus(words(after), words(before));
   if (!removed.length || !added.length || removed.length > MAX_CHANGED || added.length > MAX_CHANGED) return [];
-  // "roy flow" -> "RoyFlow": two removed words joined into one added word.
+  // "git hub" -> "GitHub": two removed words joined into one added word.
   const joinedPair = removed.length === 2 && added.length === 1;
   const joined = joinedPair ? [removed.join('')] : removed;
   const out: Correction[] = [];
@@ -60,12 +60,12 @@ export function correctionPairs(pasted: string, before: string | null | undefine
   return out;
 }
 
-/** RoyFlow's `corrections()`: the corrected words to learn */
+/** the corrected words to learn */
 export function corrections(pasted: string, before: string | null | undefined, after: string | null | undefined): string[] {
   return correctionPairs(pasted, before, after).map((c) => c.word);
 }
 
-/** the dictionary as a Whisper initial prompt ("Glossary: RoyFlow, Dominic."), kept short (RoyFlow's vocab.prompt) */
+/** the dictionary as a Whisper initial prompt ("Glossary: Dictate, Dominic."), kept short */
 export function glossaryPrompt(dictionary: { word: string }[], max = 600): string {
   const list = [...new Set(dictionary.map((d) => d.word.trim()).filter(Boolean))];
   if (!list.length) return '';

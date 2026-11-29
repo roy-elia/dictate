@@ -23,7 +23,7 @@ function useNotifications(): { title: string; body: string }[] {
   if (stats.words > 0) out.push({ title: `${stats.words.toLocaleString('en-US')} words dictated`, body: `Across ${stats.dictations.toLocaleString('en-US')} dictations${stats.wpm ? `, about ${stats.wpm} words per minute` : ''}.` });
   const pending = meetings.filter((m) => !m.demo && (m.summaryStatus === 'nokey' || m.summaryStatus === 'error')).length;
   if (pending) out.push({ title: `${pending} meeting note${pending > 1 ? 's' : ''} without a summary`, body: 'Open Notetaker to summarise them.' });
-  if (!out.length) out.push({ title: 'Welcome to Roy Flow', body: 'Hold your shortcut in any app and speak.' });
+  if (!out.length) out.push({ title: 'Welcome to Dictate', body: 'Hold your shortcut in any app and speak.' });
   return out;
 }
 
@@ -124,9 +124,9 @@ export function Sidebar() {
   return (
     <aside className={`sidebar ${open ? '' : 'collapsed'}`} aria-label="Sidebar">
       <div>
-        <div className="logo-row" onClick={() => go('home')} role="link" aria-label="Roy Flow home">
+        <div className="logo-row" onClick={() => go('home')} role="link" aria-label="Dictate home">
           <Glyph />
-          <span className="wordmark">Roy Flow</span>
+          <span className="wordmark">Dictate</span>
         </div>
         <nav aria-label="Main navigation">
           <ul className="nav">
@@ -179,7 +179,7 @@ export function Sidebar() {
           <li>
             <button className="nav-item" onClick={() => setNav({ modal: 'referral' })}>
               <Gift size={18} />
-              <span className="nav-label">Share Roy Flow</span>
+              <span className="nav-label">Share Dictate</span>
             </button>
           </li>
           <li>

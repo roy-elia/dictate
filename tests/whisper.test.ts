@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import http from 'node:http';
-import { mkdirSync, mkdtempSync, existsSync, writeFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cleanTranscript, COREML_NAME, migrateModels, postInference, postInferenceDetailed, WhisperServer } from '../electron/whisper';
+import { cleanTranscript, COREML_NAME, postInference, postInferenceDetailed, WhisperServer } from '../electron/whisper';
 import { encodeWav } from '../electron/wav';
 
 /** a mock whisper-server: records each /inference multipart request and answers with a canned transcript */
@@ -33,7 +33,7 @@ describe('whisper transcribe client', () => {
   it('posts a multipart WAV with language and the glossary prompt', async () => {
     seen.length = 0;
     reply = { status: 200, body: { text: ' Hello from   Whisper. ' } };
-    const text = await postInference(base, wav, { language: 'en', prompt: 'Glossary: RoyFlow.' });
+    const text = await postInference(base, wav, { language: 'en', prompt: 'Glossary: Dictate.' });
     expect(text).toBe('Hello from Whisper.');
     expect(seen).toHaveLength(1);
     const { contentType, body } = seen[0];
@@ -42,7 +42,7 @@ describe('whisper transcribe client', () => {
     expect(body).toContain('Content-Type: audio/wav');
     expect(body).toContain('RIFF');
     expect(body).toMatch(/name="language"\r\n\r\nen\r\n/);
-    expect(body).toMatch(/name="prompt"\r\n\r\nGlossary: RoyFlow\.\r\n/);
+    expect(body).toMatch(/name="prompt"\r\n\r\nGlossary: Dictate\.\r\n/);
     expect(body).toMatch(/name="response_format"\r\n\r\njson\r\n/);
     expect(body).toMatch(/name="temperature"\r\n\r\n0\r\n/);
   });
@@ -73,7 +73,7 @@ describe('whisper transcribe client', () => {
 });
 
 describe('WhisperServer', () => {
-  const tmp = mkdtempSync(path.join(os.tmpdir(), 'royflow-whisper-'));
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'dictate-whisper-'));
   it('reports a missing model and binary', () => {
     const w = new WhisperServer({ bin: path.join(tmp, 'nope'), modelsDir: path.join(tmp, 'models'), stateFile: path.join(tmp, 's.json') });
     const st = w.status();
@@ -87,28 +87,6 @@ describe('WhisperServer', () => {
   });
   it('names the Core ML encoder like whisper.cpp', () => {
     expect(COREML_NAME('ggml-large-v3-turbo-q5_0.bin')).toBe('ggml-large-v3-turbo-encoder.mlmodelc');
-  });
-});
-
-describe('model migration from RoyFlow', () => {
-  it('moves the model and Core ML encoder when this app has none', () => {
-    const root = mkdtempSync(path.join(os.tmpdir(), 'royflow-models-'));
-    const from = path.join(root, 'RoyFlow/models');
-    const to = path.join(root, 'Roy Flow/models');
-    mkdirSync(path.join(from, 'ggml-large-v3-turbo-encoder.mlmodelc'), { recursive: true });
-    writeFileSync(path.join(from, 'ggml-large-v3-turbo-encoder.mlmodelc', 'model.mil'), 'x');
-    writeFileSync(path.join(from, 'ggml-large-v3-turbo-q5_0.bin'), 'model');
-    writeFileSync(path.join(from, 'ggml-large-v3-turbo-q5_0.bin.part'), 'partial');
-    expect(migrateModels(from, to).sort()).toEqual(['ggml-large-v3-turbo-encoder.mlmodelc', 'ggml-large-v3-turbo-q5_0.bin']);
-    expect(existsSync(path.join(to, 'ggml-large-v3-turbo-encoder.mlmodelc', 'model.mil'))).toBe(true);
-    expect(readdirSync(from)).toEqual(['ggml-large-v3-turbo-q5_0.bin.part']);
-    // already there: nothing to do
-    expect(migrateModels(from, to)).toEqual([]);
-  });
-  it('does nothing when RoyFlow has no models', () => {
-    const root = mkdtempSync(path.join(os.tmpdir(), 'royflow-models-'));
-    expect(migrateModels(path.join(root, 'a'), path.join(root, 'b'))).toEqual([]);
-    expect(existsSync(path.join(root, 'b'))).toBe(false);
   });
 });
 

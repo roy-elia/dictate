@@ -162,7 +162,7 @@ const CATEGORY_RULES: [RegExp, AppCategory][] = [
   [/^(com\.apple\.mail|com\.microsoft\.Outlook|com\.readdle\.smartemail-Mac|com\.superhuman\.electron|com\.google\.Gmail|it\.bloop\.airmail2|com\.mimestream\.Mimestream|com\.canarymail\.mac)/i, 'email'],
   [/^(com\.openai\.chat|com\.anthropic\.claudefordesktop|ai\.perplexity|com\.google\.GeminiMacOS)/i, 'ai'],
   [/^(com\.microsoft\.VSCode|com\.todesktop\.230313mzl4w4u92|com\.apple\.dt\.Xcode|com\.jetbrains|dev\.zed\.Zed|com\.exafunction\.windsurf|com\.googlecode\.iterm2|com\.apple\.Terminal|dev\.warp)/i, 'code'],
-  [/^(com\.apple\.iWork\.Pages|com\.microsoft\.Word|notion\.id|com\.apple\.Notes|md\.obsidian|com\.apple\.TextEdit|com\.ulyssesapp|net\.shinyfrog\.bear|com\.royelia\.royflow)/i, 'document'],
+  [/^(com\.apple\.iWork\.Pages|com\.microsoft\.Word|notion\.id|com\.apple\.Notes|md\.obsidian|com\.apple\.TextEdit|com\.ulyssesapp|net\.shinyfrog\.bear|com\.royelia\.dictate)/i, 'document'],
 ];
 export function categoryFor(bundleId?: string): AppCategory {
   if (!bundleId) return 'other';

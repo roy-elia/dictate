@@ -35,7 +35,7 @@ function ShareRing({ color }: { color: string }) {
       className="share-ring"
       aria-label="Share"
       onClick={() => {
-        navigator.clipboard?.writeText(`My Roy Flow stats: ${stats.words.toLocaleString('en-US')} words dictated at ${stats.wpm} wpm, ${stats.streak} day streak.`);
+        navigator.clipboard?.writeText(`My Dictate stats: ${stats.words.toLocaleString('en-US')} words dictated at ${stats.wpm} wpm, ${stats.streak} day streak.`);
         toast('Share text copied');
       }}
     >

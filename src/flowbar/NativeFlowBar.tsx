@@ -199,7 +199,7 @@ export default function NativeFlowBar() {
           )}
         </div>
       )}
-      {phase === 'recording' && cfg.creatorMode && <div className="fb-tip">Dictating with Roy Flow</div>}
+      {phase === 'recording' && cfg.creatorMode && <div className="fb-tip">Dictating with Dictate</div>}
       {phase === 'processing' && kindLabel && <div className="fb-tip">Running {kindLabel}…</div>}
       {tip && (look === 'ready' || look === 'recording') && <div className="fb-tip">{tip}</div>}
       <div

@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { correctionPairs, corrections, glossaryPrompt } from '../src/shared/learn';
 
-describe('auto-learn corrections (RoyFlow learn.js)', () => {
+describe('auto-learn corrections', () => {
   const pasted = 'I talked to Dominik about the launch.';
   it('learns a corrected name', () => {
     expect(corrections(pasted, `Hi. ${pasted}`, 'Hi. I talked to Dominic about the launch.')).toEqual(['Dominic']);
   });
   it('learns two words joined into a brand', () => {
-    const p = 'open roy flow and dictate';
-    expect(corrections(p, p, 'open RoyFlow and dictate')).toEqual(['RoyFlow']);
-    expect(correctionPairs(p, p, 'open RoyFlow and dictate')).toEqual([{ word: 'RoyFlow', misspelling: 'roy flow' }]);
+    const p = 'open git hub and dictate';
+    expect(corrections(p, p, 'open GitHub and dictate')).toEqual(['GitHub']);
+    expect(correctionPairs(p, p, 'open GitHub and dictate')).toEqual([{ word: 'GitHub', misspelling: 'git hub' }]);
   });
   it('keeps what was replaced as the misspelling', () => {
     expect(correctionPairs(pasted, pasted, pasted.replace('Dominik', 'Dominic'))).toEqual([{ word: 'Dominic', misspelling: 'Dominik' }]);
@@ -37,7 +37,7 @@ describe('auto-learn corrections (RoyFlow learn.js)', () => {
 
 describe('Whisper glossary prompt', () => {
   it('lists dictionary words', () => {
-    expect(glossaryPrompt([{ word: 'RoyFlow' }, { word: 'Dominic' }, { word: 'RoyFlow' }])).toBe('Glossary: RoyFlow, Dominic.');
+    expect(glossaryPrompt([{ word: 'Dictate' }, { word: 'Dominic' }, { word: 'Dictate' }])).toBe('Glossary: Dictate, Dominic.');
   });
   it('is empty without words and stays short', () => {
     expect(glossaryPrompt([])).toBe('');
