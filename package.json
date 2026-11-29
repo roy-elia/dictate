@@ -39,6 +39,7 @@
   },
   "description": "Dictate: a dictation app UI, as a web app and a macOS desktop app",
   "author": "Roy Elia",
+  "license": "MIT",
   "main": "dist-electron/main.cjs",
   "build": {
     "appId": "com.royelia.dictate",
