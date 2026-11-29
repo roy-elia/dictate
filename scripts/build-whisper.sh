@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Rebuilds vendor/whisper/whisper-server (whisper.cpp's HTTP server, Metal + Core ML, static, arm64).
-# The committed binary was built with this recipe (whisper.cpp v1.9.5) for Dictate and thinned to arm64.
+# Builds vendor/whisper/whisper-server (whisper.cpp's HTTP server, Metal + Core ML, static, arm64).
+# The binary is not committed: `npm run app:build` runs this when it is missing. Needs git, cmake and Xcode's
+# command line tools. Set WHISPER_TAG to build another whisper.cpp release (default v1.9.5).
 # Core ML: if <model>-encoder.mlmodelc sits next to the .bin, the encoder runs on the Neural Engine;
 # otherwise whisper-server falls back to Metal. Shaders are embedded, so the binary ships alone.
 set -euo pipefail

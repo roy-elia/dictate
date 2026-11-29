@@ -17,3 +17,6 @@ CLAUDE.local.md
 .DS_Store
 .vscode/
 .idea/
+
+# built by scripts/build-whisper.sh (npm run whisper)
+vendor/whisper/whisper-server
