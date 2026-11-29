@@ -61,7 +61,7 @@ func emit(_ obj: [String: Any]) {
 func emitError(_ code: String, _ message: String) { emit(["type": "error", "code": code, "message": message]) }
 
 /// marks events this helper posts so its own event tap ignores them
-let syntheticMarker: Int64 = 0x524F_5946 // "ROYF"
+let syntheticMarker: Int64 = 0x4449_4354 // "DICT"
 
 // MARK: - CoreAudio devices
 
