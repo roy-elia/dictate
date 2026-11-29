@@ -21,6 +21,7 @@ Dictate: voice dictation and meeting notes for macOS (Apple silicon) that run on
 | Where files go, sources of truth | `docs/INDEX.md` | Placing or finding any file |
 | Install, requirements, first launch, dev commands | `README.md` | Building or running the app |
 | Bundled font licences | `FONTS-LICENSE.txt` | Adding or changing fonts |
+| Licence and third-party notices | `LICENSE`, `THIRD_PARTY_NOTICES.md` | Adding a dependency, model or bundled asset |
 
 ## 4. Task-to-context routing
 | Request type | Read first | Load if needed |
@@ -83,4 +84,3 @@ No agent skills in this repo (`.claude/` holds settings and a secret-guard hook)
 
 ## Owner questions
 - Ticket tracker, wiki, design and research tools: none found; which apply, if any?
-- No license file found; is the public repository meant to carry one?
