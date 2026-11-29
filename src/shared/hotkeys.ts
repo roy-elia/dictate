@@ -16,13 +16,13 @@ export interface HotkeyAction {
   modifierOnly?: boolean;
   /** a single key without modifiers is allowed (Esc) */
   standalone?: boolean;
-  /** the last shortcut cannot be removed (Wispr: push to talk and Cancel) */
+  /** the last shortcut cannot be removed (push to talk and Cancel) */
   required?: boolean;
 }
 
 export const MODIFIERS = ['fn', 'ctrl', 'opt', 'shift', 'cmd'] as const;
 export const isModifier = (k: string) => (MODIFIERS as readonly string[]).includes(k);
-export const MAX_CHORDS = 4; // per action, as in Wispr Flow
+export const MAX_CHORDS = 4; // per action
 export const MAX_KEYS = 3; // per chord ("Shortcut must contain 3 or fewer keys")
 /** mouse buttons a shortcut can use: middle (mouse3), back (mouse4), forward (mouse5) and extra buttons */
 export const isMouse = (k: string) => /^mouse([3-9]|10)$/.test(k);
@@ -160,7 +160,7 @@ export function codeToKeyName(code: string): string | null {
   return m[code] ?? null;
 }
 
-/** combos macOS or every app relies on (Wispr's blocked set, macOS flavour) */
+/** combos macOS or every app relies on */
 const BLOCKED = new Set([
   ...'cvxzrafghmnopstwq,'.split('').map((k) => `cmd+${k}`),
   'shift+cmd+z', 'cmd+tab', 'shift+cmd+tab', 'cmd+space', 'ctrl+cmd+space', 'ctrl+cmd+q', 'ctrl+cmd+f', 'opt+cmd+esc',
@@ -178,7 +178,7 @@ const RESERVED_SOFT: Record<string, string> = {
 };
 const PRINTABLE = /^([a-z0-9]|[-=[\]\\;',./`]|space|return|tab|backspace)$/;
 
-/** validate a chord for an action; returns an error message (Wispr Flow's wording where it has one), or null */
+/** validate a chord for an action; returns an error message, or null */
 export function validateChord(action: HotkeyAction, chord: Chord, map: HotkeyMap, actions: HotkeyAction[]): string | null {
   const c = normalize(chord);
   const keys = c.filter((k) => !isModifier(k));

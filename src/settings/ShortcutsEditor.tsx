@@ -1,4 +1,4 @@
-/* Shortcuts editor (spec: analysis/wispr-flow/UI_PAGES_ADDENDUM_2.md §3), adapted: one row per action, key chips,
+/* Shortcuts editor: one row per action, key chips,
    click-to-record with a live chord from the native event tap (fn, modifier-only chords, mouse buttons 3-5; the tap
    stops matching shortcuts while recording, so the keys you press do not trigger anything). A chord is saved as soon
    as a non-modifier key or mouse button goes down, or, for modifier-only chords, when the keys are released.
@@ -93,7 +93,7 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     const others = { ...map, [action.id]: cur.filter((_, i) => i !== r.index) };
     const err = validateChord(action, chord, others, actions);
     if (err) {
-      // as in Wispr Flow: recording ends, the previous value stays, the reason is shown
+      // recording ends, the previous value stays, the reason is shown
       setErrors((e) => ({ ...e, [action.id]: err }));
       toast(err, { tone: 'error' });
       return;

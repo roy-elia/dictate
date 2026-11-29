@@ -162,7 +162,7 @@ final class OutputMute {
 // MARK: - When is a stopped dictation final? (pure, covered by --selftest)
 
 /// key-up -> text timing. SFSpeech's on-device isFinal often lags endAudio by 1-3 s; the last partial is already
-/// punctuated (addsPunctuation), so after a short grace period it is used instead, like Wispr's fast paste.
+/// punctuated (addsPunctuation), so after a short grace period it is used instead, which keeps the paste fast.
 enum FinalPolicy {
     static let tail = 0.15 // keep capturing after key-up so the last word is not clipped
     static let grace = 0.25 // after endAudio: wait this long for isFinal, then take the latest partial

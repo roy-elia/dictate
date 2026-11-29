@@ -1,4 +1,4 @@
-/* Tray (menu-bar) menu and macOS application menu, adapted from analysis/wispr-flow/UI_MENUBAR.md §2, §3 and §6. */
+/* Tray (menu-bar) menu and macOS application menu. */
 import { Menu, type MenuItemConstructorOptions } from 'electron';
 import { DEFAULT_MIC, LANGUAGES, type CalEvent, type NavRequest } from '../src/shared/ipc';
 

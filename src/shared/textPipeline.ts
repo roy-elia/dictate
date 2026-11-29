@@ -81,7 +81,7 @@ const HESITATIONS = /(?<![\p{L}'])(?:u+m+|u+h+m*|e+r+m+|e+r+|a+h+|h+m+|m+h*m+)(?
 const COMMA_FILLERS = /(^|[,.!?]\s*|\s)(?:you know|i mean|like|basically|so yeah)\s*,\s*/giu;
 const TRAILING_FILLERS = /,?\s+(?:you know|i guess|or something)\s*([.!?]?)\s*$/iu;
 /** "the the", "I I": a short function word said twice in a row is a stutter. Anything else ("hello hello hello",
-    "very very", "go go go") is said on purpose and kept, like Wispr. */
+    "very very", "go go go") is said on purpose and kept. */
 const STUTTER = /(?<![\p{L}\p{N}])([\p{L}']+)(?:[ \t]+\1)+(?![\p{L}\p{N}])/giu;
 const STUTTER_WORDS = new Set(
   "i a an the to of and or but in on at for with it we you he she they my our your his her their this is are was be i'm it's we're".split(' '),
@@ -194,13 +194,13 @@ export function correctedWords(before: string, after: string): { word: string; m
   return out;
 }
 
-/** Wispr: "press enter" (or "press return") at the very end of a dictation presses Return after pasting */
+/** "press enter" (or "press return") at the very end of a dictation presses Return after pasting */
 export function splitPressEnter(raw: string): { text: string; enter: boolean } {
   const re = /[,.]?\s*\bpress (?:enter|return)[.!]?\s*$/i;
   return re.test(raw) ? { text: raw.replace(re, '').trim(), enter: true } : { text: raw, enter: false };
 }
 
-/** Wispr's "stacked messages": in chat apps, send each paragraph (or, in one paragraph, each sentence) as its own message */
+/** "stacked messages": in chat apps, send each paragraph (or, in one paragraph, each sentence) as its own message */
 export function stackMessages(text: string): string[] {
   const paras = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   if (paras.length > 1) return paras;
@@ -208,7 +208,7 @@ export function stackMessages(text: string): string[] {
   return sentences.length > 1 ? sentences : [text.trim()];
 }
 
-/** transcript retention (Wispr: 1 to 365 days or never): meetings older than this many days, or none */
+/** transcript retention (1 to 365 days, or never): meetings older than this many days, or none */
 export const MEETING_RETENTION: Record<string, number | null> = { Forever: null, '1 day': 1, '7 days': 7, '30 days': 30, '90 days': 90, '365 days': 365 };
 export function expiredMeetings<T extends { ts: number; demo?: boolean }>(list: T[], choice: string, now = Date.now()): T[] {
   const days = MEETING_RETENTION[choice] ?? null;

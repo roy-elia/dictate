@@ -43,7 +43,7 @@ export default function NativeFlowBar() {
   };
   const drag = useRef<{ x: number; y: number; moving: boolean } | null>(null);
   const dragged = useRef(false);
-  /** Wispr's waveform: the level is smoothed every frame (v = .85v + .15·target) into --audio-scale on the wave */
+  /** waveform: the level is smoothed every frame (v = .85v + .15·target) into --audio-scale on the wave */
   const waveRef = useRef<HTMLDivElement>(null);
   const target = useRef(0);
   const [note, setNote] = useState<Note | null>(null);
@@ -86,7 +86,7 @@ export default function NativeFlowBar() {
         target.current = Math.max(0, Math.min(1, v));
       }),
       native.on('dictation:result', (r) => {
-        // like Wispr: a successful paste needs no message; only problems are shown
+        // a successful paste needs no message; only problems are shown
         if (r.note) notify({ text: r.note, tone: 'error' }, 6000);
         else if (!r.pasted) notify({ text: r.reason ?? 'Copied to the clipboard' }, 6000);
       }),
@@ -207,7 +207,7 @@ export default function NativeFlowBar() {
         data-interactive
         onMouseEnter={() => setPointerOver(true)}
         onPointerDown={(e) => {
-          // drag to move (Wispr): only from the bar itself, with the left button
+          // drag to move: only from the bar itself, with the left button
           if (e.button !== 0 || phase !== 'idle') return;
           drag.current = { x: e.screenX, y: e.screenY, moving: false };
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -256,7 +256,7 @@ export default function NativeFlowBar() {
           {(look === 'recording' || look === 'processing') && (
             <div ref={waveRef} className={`fb-wave ${look === 'recording' ? 'live' : ''}`} aria-hidden>
               {Array.from({ length: BARS }, (_, i) => {
-                // Wispr's shape: tallest in the middle; the wave animation runs outwards from the centre
+                // tallest in the middle; the wave animation runs outwards from the centre
                 const d = Math.abs((BARS - 1) / 2 - i);
                 const style = { '--bar-height-scale': Math.max(0, 1 - (d * d) / 48), animationDelay: `${0.1 * (i < BARS / 2 ? i : i - BARS)}s` } as CSSProperties;
                 return <span key={i} style={style} />;

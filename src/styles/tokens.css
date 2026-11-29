@@ -1,5 +1,4 @@
-/* Part of the Wispr Flow report: see REPORT.md */
-/* Wispr Flow 1.6.1400 design tokens, extracted from renderer/hub/index.js (hub@4947872 light, @4954341 dark). Values verbatim. */
+/* Design tokens: colours, type, spacing, radii and shadows for the light and dark themes. */
 :root,
 [data-theme=light] {
   --theme: light;
