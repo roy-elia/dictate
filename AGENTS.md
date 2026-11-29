@@ -1,8 +1,8 @@
 <!-- ai-standard: v2026-11-23 (roy-elia/ai-standards) -->
-# roy-flow: working rules for coding agents
+# dictate: working rules for coding agents
 
 ## 1. What this repo is
-Roy Flow: voice dictation and meeting notes for macOS (Apple silicon) that run on the user's Mac. Electron + React + TypeScript app with a Swift native helper and a Parakeet speech engine, Whisper as fallback. Optional cleanup with the user's own Anthropic key. Details in `README.md`.
+Dictate: voice dictation and meeting notes for macOS (Apple silicon) that run on the user's Mac. Electron + React + TypeScript app with a Swift native helper and a Parakeet speech engine, Whisper as fallback. Optional cleanup with the user's own Anthropic key. Details in `README.md`.
 - Type: code project (public repository)
 - Owner of this file, skills and structure: roy-elia
 - Integration branch: `main` (never commit to it directly; branch, then pull request)
@@ -11,7 +11,7 @@ Roy Flow: voice dictation and meeting notes for macOS (Apple silicon) that run o
 ## 2. Resolve context before acting
 1. Identify the decision or scope of the request.
 2. Load the shared context for it from the routing table below.
-3. If a handoff exists, read `state/roy-flow/HANDOFF.md` first (created on first use).
+3. If a handoff exists, read `state/dictate/HANDOFF.md` first (created on first use).
 4. Read summaries and indexes first. Open raw files only to settle a specific question.
 5. If something needed is missing, say so and ask. Do not guess.
 
@@ -29,7 +29,7 @@ Roy Flow: voice dictation and meeting notes for macOS (Apple silicon) that run o
 | UI page or component change | `src/pages` | `src/components`, `docs/qa-1-2.md` |
 | Shared logic (state, hotkeys, text pipeline, summaries) | `src/shared` | the matching file in `tests` |
 | Main-process behaviour (windows, IPC, AI, speech, MCP) | `electron` | `src/shared/ipc.ts` |
-| Native helper (shortcuts, permissions, calendar) | `native/RoyFlowHelper.swift` | `native/build.sh`, `scripts/sign.sh` |
+| Native helper (shortcuts, permissions, calendar) | `native/DictateHelper.swift` | `native/build.sh`, `scripts/sign.sh` |
 | Parakeet speech engine | `native/parakeet` | `electron/parakeet.ts` |
 | Whisper fallback | `electron/whisper.ts` | `scripts/build-whisper.sh` |
 | Local MCP endpoint for meeting notes | `electron/mcpServer.ts` | `electron/mcpTools.ts`, `electron/mcp-stdio.ts` |

@@ -133,7 +133,7 @@ export function demoData(): { history: HistoryItem[]; dictionary: DictWord[]; sn
   const dictionary: DictWord[] = [
       { id: 'd1', word: 'Jordan Lee', scope: 'personal', created: now - 5e8 },
       { id: 'd2', word: 'Jordan', scope: 'personal', created: now - 4e8 },
-      { id: 'd3', word: 'Roy Flow', scope: 'personal', created: now - 3e8 },
+      { id: 'd3', word: 'GitHub', scope: 'personal', created: now - 3e8 },
       { id: 'd4', word: 'by the way', misspelling: 'btw', scope: 'personal', created: now - 2e8 },
       { id: 'd5', word: 'jordan@example.com', scope: 'personal', created: now - 1e8 },
     ];

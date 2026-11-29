@@ -1,12 +1,12 @@
-/* Stdio MCP launcher for Roy Flow's Notetaker notes. Run with the app's own binary as Node:
-     ELECTRON_RUN_AS_NODE=1 "Roy Flow.app/Contents/MacOS/Roy Flow" mcp-stdio.cjs <meetings-mcp.json>
+/* Stdio MCP launcher for Dictate's Notetaker notes. Run with the app's own binary as Node:
+     ELECTRON_RUN_AS_NODE=1 "Dictate.app/Contents/MacOS/Dictate" mcp-stdio.cjs <meetings-mcp.json>
    It reads only the meetings export the app writes (never the dictation history) and works while the app is closed. */
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { handleRpc, type RpcRequest } from './mcpTools';
 import type { Meeting } from '../src/shared/types';
 
-const file = process.argv[2] || process.env.ROYFLOW_MEETINGS || '';
+const file = process.argv[2] || process.env.DICTATE_MEETINGS || '';
 const meetings = (): Meeting[] => {
   try {
     const j = JSON.parse(readFileSync(file, 'utf8')) as { meetings?: Meeting[] };

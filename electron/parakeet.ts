@@ -1,5 +1,5 @@
 /* Local speech-to-text with NVIDIA Parakeet (Ultra, 25 European languages) on the Neural Engine.
-   Talks to native/parakeet (RoyFlowParakeet) over line-delimited JSON. No Electron imports, so it is testable. */
+   Talks to native/parakeet (DictateParakeet) over line-delimited JSON. No Electron imports, so it is testable. */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { existsSync, readdirSync } from 'node:fs';

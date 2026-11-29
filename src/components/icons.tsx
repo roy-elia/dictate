@@ -12,7 +12,7 @@ const base = (size = 18): SVGProps<SVGSVGElement> => ({
   strokeLinejoin: 'round',
 });
 
-/** Roy Flow glyph: five rounded audio bars (original artwork). */
+/** Dictate glyph: five rounded audio bars (original artwork). */
 export function Glyph({ size = 25, ...p }: P) {
   return (
     <svg width={size} height={size} viewBox="0 0 25 25" fill="currentColor" aria-hidden {...p}>

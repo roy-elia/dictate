@@ -8,7 +8,7 @@ import NaturalLanguage
 
 setvbuf(stdout, nil, _IOLBF, 0)
 // a dictation waits on us: keep macOS from napping or throttling this background process between requests
-let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical], reason: "Roy Flow speech recognition")
+let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical], reason: "Dictate speech recognition")
 let outLock = NSLock()
 func emit(_ obj: [String: Any]) {
   guard let d = try? JSONSerialization.data(withJSONObject: obj), let s = String(data: d, encoding: .utf8) else { return }
@@ -17,7 +17,7 @@ func emit(_ obj: [String: Any]) {
 
 let args = CommandLine.arguments
 guard let mi = args.firstIndex(of: "--models"), mi + 1 < args.count else {
-  FileHandle.standardError.write("usage: RoyFlowParakeet --models <dir>\n".data(using: .utf8)!)
+  FileHandle.standardError.write("usage: DictateParakeet --models <dir>\n".data(using: .utf8)!)
   exit(2)
 }
 let modelsDir = URL(fileURLWithPath: args[mi + 1]).appendingPathComponent("parakeet-ultra", isDirectory: true)

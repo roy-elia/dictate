@@ -1,4 +1,4 @@
-// Synthesises Roy Flow's own UI sounds (original, generated here) into resources/sounds/*.wav (16-bit mono 44.1 kHz).
+// Synthesises Dictate's own UI sounds (original, generated here) into resources/sounds/*.wav (16-bit mono 44.1 kHz).
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const RATE = 44100;

@@ -71,7 +71,7 @@ function HelpDialog() {
   return (
     <Dialog
       title="Help and feedback"
-      subtitle="Roy Flow is a local app with no support service. Write your note here and save it as a text file to keep or send."
+      subtitle="Dictate is a local app with no support service. Write your note here and save it as a text file to keep or send."
       onClose={close}
       width={520}
       actions={
@@ -81,9 +81,9 @@ function HelpDialog() {
           onClick={() => {
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob([`Type: ${type}\n\n${msg}`], { type: 'text/plain' }));
-            a.download = 'roy-flow-feedback.txt';
+            a.download = 'dictate-feedback.txt';
             a.click();
-            toast('Saved roy-flow-feedback.txt to Downloads');
+            toast('Saved dictate-feedback.txt to Downloads');
             close();
           }}
         >
@@ -98,9 +98,9 @@ function HelpDialog() {
 }
 
 function ReferralDialog() {
-  const text = 'I dictate with Roy Flow: hold a key, talk, and clean text lands in any app. It runs on my Mac.';
+  const text = 'I use Dictate: hold a key, talk, and clean text lands in any app. It runs on my Mac.';
   return (
-    <Dialog title="Share Roy Flow" subtitle="Roy Flow is a local app with no accounts or referral rewards. Copy a short note to tell a friend about it." onClose={() => setNav({ modal: null })} width={512}>
+    <Dialog title="Share Dictate" subtitle="Dictate is a local app with no accounts or referral rewards. Copy a short note to tell a friend about it." onClose={() => setNav({ modal: null })} width={512}>
       <div className="referral-card">
         <div className="caps" style={{ letterSpacing: '.14em', fontSize: 10 }}>
           Dictation for your Mac

@@ -11,7 +11,7 @@ import { meetingsFile, writeMeetingsExport } from './data';
 import type { McpInfo } from '../src/shared/ipc';
 import type { Meeting } from '../src/shared/types';
 
-const SERVER_NAME = 'roy-flow-notes';
+const SERVER_NAME = 'dictate-notes';
 const cfgFile = () => path.join(app.getPath('userData'), 'mcp.json');
 const claudeDir = path.join(os.homedir(), 'Library/Application Support/Claude');
 const claudeConfig = path.join(claudeDir, 'claude_desktop_config.json');
@@ -127,7 +127,7 @@ export async function addToClaude(win: BrowserWindow | null): Promise<{ ok: bool
     buttons: ['Add to Claude', 'Cancel'],
     defaultId: 0,
     cancelId: 1,
-    message: 'Add Roy Flow to Claude Desktop?',
+    message: 'Add Dictate to Claude Desktop?',
     detail:
       `This adds an MCP server named "${SERVER_NAME}" to:\n${claudeConfig}\n\n` +
       'Claude will be able to list, read and search your Notetaker meeting notes (never your dictations). ' +
@@ -141,7 +141,7 @@ export async function addToClaude(win: BrowserWindow | null): Promise<{ ok: bool
     let cfg: Record<string, unknown> = {};
     if (raw.trim()) {
       cfg = JSON.parse(raw) as Record<string, unknown>;
-      copyFileSync(claudeConfig, `${claudeConfig}.royflow-backup`);
+      copyFileSync(claudeConfig, `${claudeConfig}.dictate-backup`);
     }
     const servers = { ...((cfg.mcpServers ?? {}) as Record<string, unknown>), [SERVER_NAME]: entry };
     writeFileSync(claudeConfig, JSON.stringify({ ...cfg, mcpServers: servers }, null, 2));

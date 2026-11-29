@@ -1,12 +1,12 @@
-/* Preload: exposes a minimal, allow-listed IPC bridge as window.royflow (contextIsolation on, sandboxed). */
+/* Preload: exposes a minimal, allow-listed IPC bridge as window.dictate (contextIsolation on, sandboxed). */
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import { EVENT_CHANNELS, INVOKE_CHANNELS, SEND_CHANNELS, type RoyFlowBridge } from '../src/shared/ipc';
+import { EVENT_CHANNELS, INVOKE_CHANNELS, SEND_CHANNELS, type DictateBridge } from '../src/shared/ipc';
 
 const allowed = (list: readonly string[], ch: string) => {
   if (!list.includes(ch)) throw new Error(`IPC channel not allowed: ${ch}`);
 };
 
-const bridge: RoyFlowBridge = {
+const bridge: DictateBridge = {
   isElectron: true,
   platform: process.platform,
   send: (channel, ...payload) => {
@@ -25,4 +25,4 @@ const bridge: RoyFlowBridge = {
   },
 };
 
-contextBridge.exposeInMainWorld('royflow', bridge);
+contextBridge.exposeInMainWorld('dictate', bridge);

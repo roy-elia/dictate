@@ -1,4 +1,4 @@
-# Roy Flow
+# Dictate
 
 Voice dictation and meeting notes for macOS that run on your Mac.
 
@@ -20,8 +20,8 @@ Voice dictation and meeting notes for macOS that run on your Mac.
 Clone only the latest version (no history, no other branches), then build and install:
 
 ```bash
-git clone --depth 1 --single-branch https://github.com/roy-elia/roy-flow.git
-cd roy-flow
+git clone --depth 1 --single-branch https://github.com/roy-elia/dictate.git
+cd dictate
 npm ci
 npm run app:build
 npm run app:install
@@ -29,7 +29,7 @@ open ~/Applications/Roy\ Flow.app
 ```
 
 The first build takes several minutes, because Swift downloads and compiles the speech engine.
-`npm run app:install` copies the app to `~/Applications/Roy Flow.app`. If an older copy is running, it is closed first.
+`npm run app:install` copies the app to `~/Applications/Dictate.app`. If an older copy is running, it is closed first.
 
 The app is signed ad hoc, not notarised. Because you built it on your own Mac, macOS opens it without a warning.
 
@@ -39,13 +39,13 @@ The app is signed ad hoc, not notarised. Because you built it on your own Mac, m
    - **Microphone:** to hear you
    - **Accessibility:** to paste text
    - **Input Monitoring:** for the shortcuts
-2. **Speech model:** in Settings, download the Parakeet speech model (632 MB, one time). Until it has finished, Roy Flow uses Whisper.
+2. **Speech model:** in Settings, download the Parakeet speech model (632 MB, one time). Until it has finished, Dictate uses Whisper.
 3. **Claude (optional):** in Settings, paste your Anthropic API key. It is stored encrypted on your Mac and is never written to this repository.
 
 ## Update
 
 ```bash
-cd roy-flow
+cd dictate
 git pull
 npm ci
 npm run app:build
@@ -54,8 +54,8 @@ npm run app:install
 
 ## Uninstall
 
-Quit Roy Flow from its menu-bar icon (Quit Roy Flow). Then move `~/Applications/Roy Flow.app` to the Trash.
-Your notes, settings and models are in `~/Library/Application Support/Roy Flow`. Delete that folder too if you want them gone.
+Quit Dictate from its menu-bar icon (Quit Dictate). Then move `~/Applications/Dictate.app` to the Trash.
+Your notes, settings and models are in `~/Library/Application Support/Dictate`. Delete that folder too if you want them gone.
 
 ## Development
 
