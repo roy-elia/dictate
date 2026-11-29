@@ -45,7 +45,7 @@
   border: 1px solid #30302f;
   color: #fff;
   overflow: hidden;
-  /* Wispr: every change eases over 0.1 s; collapsing back to the resting line takes 0.3 s */
+  /* every change eases over 0.1 s; collapsing back to the resting line takes 0.3 s */
   transition: all 0.1s cubic-bezier(0.05, 0.6, 0.4, 0.95);
 }
 .fb-pill.resting {
@@ -67,7 +67,7 @@
   width: 73px;
 }
 .fb-pill.recording.handsfree {
-  /* Wispr's hands-free pill: the waveform and a round stop button (Esc cancels) */
+  /* hands-free pill: the waveform and a round stop button (Esc cancels) */
   width: 102.5px;
   padding: 0 6px 0 12px;
   justify-content: space-between;
@@ -100,7 +100,7 @@
   background: #5b5b59;
 }
 .fb-wave {
-  /* Wispr's waveform: 10 bars, 2 px wide and 2 px apart, scaled by the smoothed mic level (--audio-scale) */
+  /* waveform: 10 bars, 2 px wide and 2 px apart, scaled by the smoothed mic level (--audio-scale) */
   --audio-scale: 1;
   display: flex;
   align-items: center;
@@ -129,7 +129,7 @@
   90% { transform: scaleY(calc(var(--audio-scale) * var(--bar-height-scale) * 1.3)); }
   100% { transform: scaleY(calc(var(--audio-scale) * var(--bar-height-scale) * 1)); }
 }
-/* processing: 8 lavender ticks fading round a 16 px circle, like Wispr */
+/* processing: 8 lavender ticks fading round a 16 px circle */
 .fb-spinner {
   position: relative;
   width: 16px;

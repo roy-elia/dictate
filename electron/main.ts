@@ -1,5 +1,5 @@
 /* Dictate: Electron main process.
-   Windows follow analysis/wispr-flow/REPORT.md Appendix A §1: a hub window (1350x850, min 1140x750,
+   Windows: a hub window (1350x850, min 1140x750,
    hidden title bar with native traffic lights at 16,15) and a transparent, frameless, always-on-top,
    click-through "status" panel that hosts the Flow Bar; plus a Scratchpad window.
    Dictation, global hotkeys (CGEventTap), paste/copy, mute, sounds and calendar run in the native helper. */
@@ -356,7 +356,7 @@ function barBounds(dock: DockEdge, area: Rectangle): Rectangle {
   return { x, y: area.y + area.height - height, width, height };
 }
 
-/* drag to move (Wispr): the panel follows the pointer, then snaps to the nearest screen edge */
+/* drag to move: the panel follows the pointer, then snaps to the nearest screen edge */
 let barDrag: { timer: NodeJS.Timeout; dx: number; dy: number } | null = null;
 function dragBar(phase: 'start' | 'end') {
   if (!bar || bar.isDestroyed()) return;
@@ -445,7 +445,7 @@ function updateBarVisibility() {
   if (want && !bar.isVisible()) bar.showInactive();
   if (!want && bar.isVisible()) bar.hide();
 }
-/** "Hide for 1 hour" (Wispr): the idle bar stays away until then; dictation still shows it */
+/** "Hide for 1 hour": the idle bar stays away until then; dictation still shows it */
 let barHiddenUntil = 0;
 function hideBarForAnHour() {
   barHiddenUntil = Date.now() + 60 * 60_000;
@@ -806,7 +806,7 @@ async function stopDictation() {
   timing.finalVia = fin.via;
   const raw = fin.text.trim();
   if (!raw || heldMs < MIN_RECORDING_MS) {
-    // nothing said (or an accidental tap): drop it quietly, like Wispr does
+    // nothing said (or an accidental tap): drop it quietly
     log('[dictation] dropped', { heldMs, chars: raw.length });
     discardAudio(fin.audio);
     interim = '';
@@ -833,13 +833,13 @@ function discardAudio(file: string | null) {
 
 /** clean up, paste and record one dictation */
 async function deliver(raw: string, fin: Final, id: string, ts: number, app: { bundleId: string; name: string }, savedClip?: ClipboardItem[], t?: typeof timing) {
-  // Wispr: "press enter" at the very end of a dictation pastes the rest, then presses Return (e.g. to send a message)
+  // "press enter" at the very end of a dictation pastes the rest, then presses Return (e.g. to send a message)
   const { text: spoken, enter } = splitPressEnter(raw);
   raw = spoken;
   const out = raw ? await processDictation(raw, app) : { text: '', fixes: 0, dictFixes: 0, engine: 'rules' as const, note: undefined };
-  // optional, off by default: "Spoken with Dictate" under emails (Wispr's email signature)
+  // optional, off by default: "Spoken with Dictate" under emails
   if (out.text && setting('emailSignature', false) && categoryFor(app.bundleId) === 'email') out.text += '\n\nSpoken with Dictate';
-  // optional, off by default: in chat apps each sentence goes out as its own message (Wispr's stacked messages)
+  // optional, off by default: in chat apps each sentence goes out as its own message (stacked messages)
   const parts = out.text && !enter && setting('stackedMessages', false) && ['personal', 'work'].includes(categoryFor(app.bundleId)) ? stackMessages(out.text) : [out.text];
   let res: { pasted: boolean; reason?: string } = { pasted: true };
   for (const [i, part] of parts.entries()) {
@@ -1062,7 +1062,7 @@ async function processDictation(raw: string, target: { bundleId: string; name: s
   const level = codeAware ? 'Light' : setting('autoCleanup', 'Medium');
   const d1 = applyDictionary(raw, dict);
   // rule-based clean-up is synchronous: this is what gets pasted unless Claude answers within the budget
-  // "None" (Wispr): paste exactly what was heard, only dictionary words fixed
+  // "None": paste exactly what was heard, only dictionary words fixed
   const rules = level === 'None' ? d1.text : codeAware ? cleanUp(d1.text, 'Light') : styleText(cleanUp(d1.text, level), style);
   let text = rules;
   let engine: 'claude' | 'rules' = 'rules';
@@ -1271,7 +1271,7 @@ function installAiControls() {
 
 /* ------------------------------------------------------------------ Notetaker (meeting recording) */
 /* With Whisper (the default) the helper cuts the mic into short WAV chunks at pauses; each chunk is transcribed
-   in order while the meeting goes on, with the language detected per chunk (Wispr's "French detected").
+   in order while the meeting goes on, with the language detected per chunk (shown as "French detected").
    Stop saves the note at once, opens it in the hub, finishes the queued chunks, then writes the summary. */
 interface MeetingRun {
   id: string;
@@ -1351,7 +1351,7 @@ function pushMeetingStatus() {
   }, 120);
 }
 
-/* ---- the live note panel: a narrow window on the right edge while Notetaker records (Wispr's side panel) */
+/* ---- the live note panel: a narrow window on the right edge while Notetaker records */
 function showLive() {
   if (live && !live.isDestroyed()) {
     live.showInactive();
@@ -1640,7 +1640,7 @@ async function stopMeeting(reason?: string) {
   saveMeetingNote(m, base);
   log('[meeting] saved', { segments: m.segments.length, durationSec, pending: m.pending });
   if (reason) notify('Notetaker stopped', `${reason}. Your note “${m.title}” was saved.`, 'notetaker');
-  // Wispr: the panel turns into the full note in the main window
+  // when recording stops, the panel turns into the full note in the main window
   closeLive();
   showHub({ page: 'notetaker', meeting: m.id });
   pushBarConfig();
@@ -1830,7 +1830,7 @@ let lastPttTap = 0;
 function onHotkey(action: string, ph: string) {
   log('[hotkey]', action, ph);
   if (action === 'instruct') {
-    // Instruct Mode (Wispr): hold, say what to write, release; the window's text is the context
+    // Instruct Mode: hold, say what to write, release; the window's text is the context
     if (ph === 'down') {
       if (phase !== 'idle' && phase !== 'error') return;
       if (!ai.hasKey()) return notice('Instruct Mode needs your Anthropic API key (Settings › Account).', 'error');
@@ -1847,7 +1847,7 @@ function onHotkey(action: string, ph: string) {
     return;
   }
   if (action === 'command') {
-    // Command Mode (Wispr): hold, say what to do with the selected text, release
+    // Command Mode: hold, say what to do with the selected text, release
     if (ph === 'down') {
       if (phase !== 'idle' && phase !== 'error') return;
       if (!ai.hasKey()) return notice('Command Mode needs your Anthropic API key (Settings › Account).', 'error');
@@ -2611,7 +2611,7 @@ function runLatencyTest() {
 /* ------------------------------------------------------------------ lifecycle */
 app.on('second-instance', () => showHub());
 app.on('activate', () => showHub());
-/** Cmd+Q and the Dock's Quit close the windows only; like Wispr Flow, the capsule and shortcuts keep running.
+/** Cmd+Q and the Dock's Quit close the windows only; the capsule and shortcuts keep running.
     A real quit comes from the menu-bar icon (Quit Dictate), a relaunch, or logout/shutdown. */
 function closeWindows() {
   for (const w of [hub, scratch, live]) if (w && !w.isDestroyed()) w.close();

@@ -1,4 +1,4 @@
-/* The meeting note, laid out like Wispr Flow's Notetaker (1.6): a serif title, Today / folder chips, the
+/* The meeting note: a serif title, Today / folder chips, the
    My thoughts · Transcript · ✦ Summary tabs, transcript bubbles with a language banner, the "N MIN READ"
    summary, and Resume + Ask at the bottom. LiveNoteApp is the same note in the narrow always-on-top panel
    that is open while Notetaker records. */

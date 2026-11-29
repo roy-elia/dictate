@@ -240,7 +240,7 @@ export async function runCommand(instruction: string, selection: string, timeout
   return complete({ feature: 'transforms', system, user, maxTokens: 8000, effort: 'low', timeoutMs }).then((t) => t.replace(/^<selected_text>\s*|\s*<\/selected_text>$/g, '').trim());
 }
 
-/** meeting summary in Wispr's shape: a short version, headed sections of bullets (with sub-points) and action
+/** meeting summary: a short version, headed sections of bullets (with sub-points) and action
     items, written in the language of the meeting. The user's own notes ("My thoughts") get their own section. */
 export async function summarizeMeeting(
   m: Meeting,

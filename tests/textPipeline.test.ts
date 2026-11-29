@@ -17,7 +17,7 @@ describe('cleanUp (rule-based, no API key)', () => {
   it('removes stutters but keeps legitimate repeats', () => {
     expect(cleanUp('I I think the the plan works')).toBe('I think the plan works.');
     expect(cleanUp('I knew that that was wrong')).toBe('I knew that that was wrong.');
-    // said on purpose: kept (Wispr keeps these too)
+    // said on purpose: kept
     expect(cleanUp('hello hello hello')).toBe('Hello hello hello.');
     expect(cleanUp('it is very very good')).toBe('It is very very good.');
     expect(cleanUp('go go go')).toBe('Go go go.');

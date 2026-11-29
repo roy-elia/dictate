@@ -1,4 +1,4 @@
-/* Notetaker skills (Wispr's slash commands in Ask): ready-made requests about a meeting note. Type "/" in Ask. */
+/* Notetaker skills (slash commands in Ask): ready-made requests about a meeting note. Type "/" in Ask. */
 export interface Skill {
   id: string;
   label: string;

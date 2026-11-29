@@ -35,7 +35,7 @@ const sounds = {
   notify: render([[0, 783.99, 0.25, 0.22], [0.09, 1046.5, 0.25, 0.2], [0.18, 1318.5, 0.4, 0.18]], 0.62),
 };
 for (const [name, s] of Object.entries(sounds)) writeFileSync(`resources/sounds/${name}.wav`, wav(s));
-// more sound styles (Settings › Sound), like Wispr's choice of sound sets: each in resources/sounds/<style>/
+// more sound styles (Settings › Sound): each in resources/sounds/<style>/
 const styles = {
   soft: {
     start: render([[0, 440, 0.3, 0.16], [0.09, 554.37, 0.4, 0.14]], 0.55),
