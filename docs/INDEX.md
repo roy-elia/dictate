@@ -1,7 +1,7 @@
 ---
 owner: roy-elia
 status: active
-last_updated: 2026-11-29
+last_updated: 2026-11-30
 source_of_truth: local
 tags: [index]
 ---
@@ -16,6 +16,7 @@ Purpose: shared, durable context for dictate. Read this before placing or findin
 | `README.md` | What Dictate is, install, first launch, update, uninstall, dev commands (root, outside `docs/`) | Building or running the app | roy-elia |
 | `THIRD_PARTY_NOTICES.md` | Licences of bundled fonts, libraries and models (root, outside `docs/`) | Adding or changing fonts or dependencies | roy-elia |
 | `docs/screenshots/` | README screenshots rendered from the app's UI with sample data | Updating the README images | roy-elia |
+| `docs/architecture.md` | Components, data flow, state and invariants | Changing structure or tracing how parts connect | roy-elia |
 
 ## Where does X go
 | I am producing | Put it in | Owning skill | Tracked |
