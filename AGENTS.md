@@ -19,6 +19,7 @@ Dictate: voice dictation and meeting notes for macOS (Apple silicon) that run on
 | Need | File | Read when |
 |---|---|---|
 | Where files go, sources of truth | `docs/INDEX.md` | Placing or finding any file |
+| Architecture | `docs/architecture.md` | Changing structure or tracing how parts connect |
 | Install, requirements, first launch, dev commands | `README.md` | Building or running the app |
 | Bundled font licences | `THIRD_PARTY_NOTICES.md` | Adding or changing fonts |
 | Licence and third-party notices | `LICENSE`, `THIRD_PARTY_NOTICES.md` | Adding a dependency, model or bundled asset |
