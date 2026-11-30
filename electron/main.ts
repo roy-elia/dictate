@@ -304,10 +304,10 @@ function openScratchpad() {
 
 /* ------------------------------------------------------------------ Flow Bar panel window */
 const BAR_SIZE: Record<DockEdge, { width: number; height: number }> = {
-  bottom: { width: 620, height: 380 },
-  top: { width: 620, height: 380 },
-  left: { width: 460, height: 460 },
-  right: { width: 460, height: 460 },
+  bottom: { width: 620, height: 390 },
+  top: { width: 620, height: 390 },
+  left: { width: 460, height: 480 },
+  right: { width: 460, height: 480 },
 };
 
 function flowBarConfig(): FlowBarConfig {
@@ -334,10 +334,10 @@ const pushBarConfig = () => sendTo(bar, 'flowbar:config', flowBarConfig());
 /** while only the pill (and its hover tooltips) is showing the panel shrinks to this. Tooltips must fit: resizing the
     window under the pointer made the bar lose hover and flicker. Outside the pill the panel is click-through. */
 const BAR_SMALL: Record<DockEdge, { width: number; height: number }> = {
-  bottom: { width: 440, height: 110 },
-  top: { width: 440, height: 110 },
-  left: { width: 420, height: 320 },
-  right: { width: 420, height: 320 },
+  bottom: { width: 440, height: 120 },
+  top: { width: 440, height: 120 },
+  left: { width: 420, height: 340 },
+  right: { width: 420, height: 340 },
 };
 let barExpanded = false;
 let barDisplay: Electron.Display | null = null;
@@ -415,7 +415,7 @@ function createBar() {
     focusable: false,
     alwaysOnTop: true,
     show: false,
-    title: 'Flow Bar',
+    title: 'Dictate pill',
     webPreferences: { ...webPreferences, spellcheck: false, backgroundThrottling: false },
   });
   // keep the capsule out of Mission Control and App Exposé, where it showed up as a "Dictate" window

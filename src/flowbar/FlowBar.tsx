@@ -145,7 +145,7 @@ export default function FlowBar() {
     await wait(600);
     if (!raw) {
       setBar('resting');
-      notify({ text: 'No speech detected. Audio is silent.' });
+      notify({ text: 'Nothing was heard. Is the right mic selected?' });
       return;
     }
     const s = getState();
@@ -170,7 +170,7 @@ export default function FlowBar() {
     setBar('resting');
     setInterim('');
     notify({
-      text: `${used ? `Done with ${used}. ` : ''}${intoNote ? 'Added to your note' : 'Saved to Home and copied'}: “${text.length > 48 ? text.slice(0, 48) + '…' : text}”`,
+      text: `${used ? `${used} applied. ` : ''}${intoNote ? 'In your note' : 'On Home and the clipboard'}: “${text.length > 48 ? text.slice(0, 48) + '…' : text}”`,
       action: intoNote ? undefined : { label: 'View', run: () => go('home') },
     });
   };
@@ -190,7 +190,7 @@ export default function FlowBar() {
     const id = uid();
     if (raw) setState((st) => ({ history: [{ id, ts: Date.now(), text: cleanUp(applyDictionaryAndSnippets(raw)), original: raw, status: 'dismissed' }, ...st.history] }));
     notify({
-      text: 'Transcript cancelled',
+      text: 'Cancelled',
       action: raw ? { label: 'Undo', run: () => setState((st) => ({ history: st.history.map((h) => (h.id === id ? { ...h, status: 'ok' } : h)) })) } : undefined,
     });
   };
@@ -247,7 +247,7 @@ export default function FlowBar() {
             <button
               className="fb-mic"
               aria-label="Dictate"
-              onMouseEnter={() => setTip('Click or press ⌥ Space to dictate')}
+              onMouseEnter={() => setTip('Click, or tap ⌥ Space, and talk')}
               onMouseLeave={() => setTip(null)}
               onClick={() => {
                 setTip(null);
@@ -258,40 +258,40 @@ export default function FlowBar() {
             </button>
           )}
           {recording && (
-            <button className="fb-round" aria-label="Cancel" onMouseEnter={() => setTip('Cancel (Esc)')} onMouseLeave={() => setTip(null)} onClick={cancel}>
+            <button className="fb-round" aria-label="Cancel" onMouseEnter={() => setTip('Discard (Esc)')} onMouseLeave={() => setTip(null)} onClick={cancel}>
               <X size={12} strokeWidth={3} />
             </button>
           )}
           {(recording || state === 'processing') && (
             <div className="fb-wave" aria-hidden>
-              {levels.slice(0, state === 'processing' ? 6 : 10).map((l, i) => (
-                <span key={i} style={{ height: `${Math.round(l * 16) + 2}px` }} />
+              {levels.slice(0, state === 'processing' ? 5 : 7).map((l, i) => (
+                <span key={i} style={{ height: `${Math.round(l * 17) + 3}px` }} />
               ))}
             </div>
           )}
-          {state === 'processing' && <span className="fb-spinner" aria-label="Processing" />}
+          {state === 'processing' && <span className="fb-spinner" aria-label="Working" />}
           {state === 'polishing' && (
             <span className="fb-polish">
               <span className="fb-progress" />
-              Using Polish
+              Rewriting…
             </span>
           )}
           {recording && (
-            <button className="fb-round" aria-label="Finish" onMouseEnter={() => setTip('Finish and paste')} onMouseLeave={() => setTip(null)} onClick={finish}>
+            <button className="fb-round" aria-label="Finish" onMouseEnter={() => setTip('Done, paste it')} onMouseLeave={() => setTip(null)} onClick={finish}>
               <Square size={9} fill="currentColor" strokeWidth={0} />
             </button>
           )}
         </div>
         {state === 'ready' && (
           <div className="fb-pickers">
-            <button className="fb-disc" aria-label="Start Notetaker" onMouseEnter={() => setTip('Start Notetaker')} onMouseLeave={() => setTip(null)} onClick={() => go('notetaker')}>
+            <button className="fb-disc" aria-label="Record a meeting" onMouseEnter={() => setTip('Record a meeting')} onMouseLeave={() => setTip(null)} onClick={() => go('notetaker')}>
               <NotetakerIcon size={14} />
             </button>
             {scratchInBar && (
               <button
                 className="fb-disc"
-                aria-label="Scratchpad"
-                onMouseEnter={() => setTip('Scratchpad')}
+                aria-label="Quick note"
+                onMouseEnter={() => setTip('Quick note')}
                 onMouseLeave={() => setTip(null)}
                 onClick={() => setNav({ noteId: getState().notes[0]?.id ?? newNote() })}
               >
@@ -301,8 +301,8 @@ export default function FlowBar() {
             {optIn && (
               <button
                 className="fb-disc"
-                aria-label="Transform"
-                onMouseEnter={() => setTip('Transform the last dictation')}
+                aria-label="Rewrite"
+                onMouseEnter={() => setTip('Rewrite the last dictation')}
                 onMouseLeave={() => setTip(null)}
                 onClick={async () => {
                   const s = getState();
@@ -313,7 +313,7 @@ export default function FlowBar() {
                   await wait(900);
                   setState((st) => ({ history: st.history.map((h) => (h.id === last.id ? { ...h, original: h.original ?? h.text, text: runTransform(t, h.text) } : h)) }));
                   setBar('resting');
-                  notify({ text: `Done. ${t.name} applied to your last dictation`, action: { label: 'See changes', run: () => go('home') } });
+                  notify({ text: `Last dictation rewritten with ${t.name}`, action: { label: 'Compare', run: () => go('home') } });
                 }}
               >
                 <WandSparkles size={14} />
