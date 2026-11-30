@@ -36,18 +36,20 @@ Meetings (notetaker) transcribe audio chunks in order, save on stop, then summar
 - `data.json`: written atomically with owner-only permissions (`electron/data.ts`).
 - Kept audio under a size and file-count cap.
 - The Anthropic key, encrypted with Electron safe storage (`electron/ai.ts`).
-- MCP settings and the meeting export, speech models, window state, AI usage and logs.
+- `meetings-mcp.json`: a plaintext, owner-only copy of all meetings, transcripts and notes included. The MCP server reads this file.
+- MCP settings, speech models, window state, AI usage and logs.
 
 ## Network and permissions
 - Speech model downloads (Whisper and Core ML from Hugging Face; Parakeet through FluidAudio).
-- Anthropic requests when AI features are on, including a connection prewarm.
-- Apple Speech is asked to stay on the device only where the system supports it.
+- Anthropic requests when AI features are on, including a connection prewarm. Anthropic receives the dictated text (clean-up and rewrite), the front window's readable text (Instruct), the selected text (Commands), meeting transcripts (summary, catch-up and Ask) and dictation samples (voice profile).
+- Apple Speech runs on the device only where the locale supports it. Otherwise the audio goes to Apple's servers.
 - macOS permissions: microphone, speech recognition, Accessibility, Input Monitoring, system audio and calendar.
-- The MCP server accepts loopback hosts and origins only, on a secret path.
+- The MCP server starts on every launch. It accepts loopback hosts and origins only, on a secret path.
+- Any connected MCP client can read full meeting transcripts and notes. What that client sends to its own service is outside Dictate's control.
 
 ## Invariants
 - Single instance; Quit closes windows and the app keeps running.
-- Secure text fields are skipped by the helper.
+- The helper never reads secure text fields (auto-learn read-back and Instruct's window text). Pasting into them is not blocked.
 
 ## Build and test
 Vitest tests in `tests/`, a Swift self-test in the helper, `native/build.sh`, `scripts/build-whisper.sh`, `scripts/sign.sh` (ad-hoc, arm64). CI (`.github/workflows/ci.yml`) runs type checks, tests and the web build on Linux; it does not build the Swift code or package the app.
