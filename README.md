@@ -53,7 +53,8 @@ Electron 45, React 19, TypeScript, Vite, Vitest, esbuild and electron-builder. S
 
 ## Privacy
 
-- Audio is recorded and transcribed on the Mac. Recordings and transcripts are not uploaded.
+- Parakeet and Whisper transcribe on the Mac. Apple Speech, which can be chosen and is also the fallback while another engine is not ready, is told to stay on the device only where macOS supports that for the language. Otherwise Apple may process the audio on its servers.
+- Dictate itself does not upload recordings. Transcript text leaves the Mac only through the Claude features below.
 - Claude features are off until you add your own Anthropic API key. When you use one, the text it needs (the dictation, the selected or on-screen text, or the meeting transcript) is sent to Anthropic's API with that key. The key is stored encrypted with Electron's `safeStorage`.
 - The speech models are downloaded once from Hugging Face. The app has no account, analytics or server of its own.
 - The MCP server listens on 127.0.0.1 only, uses a per-install secret path, and is read-only.
