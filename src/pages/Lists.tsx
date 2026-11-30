@@ -5,12 +5,12 @@ import { setState, toast, uid, useStore, type DictWord, type Scope, type Snippet
 import { Confirm, Dialog, Hero, MenuButton, PageFrame, SearchToggle, Switch, Tabs } from '../components/ui';
 
 type TabId = 'all' | 'personal' | 'team';
-type Sort = 'Newest first' | 'Oldest first' | 'Alphabetical (A-Z)' | 'Starred first';
+type Sort = 'Newest' | 'Oldest' | 'A to Z' | 'Starred on top';
 
 function useListChrome(placeholder: string, sorts: Sort[]) {
   const [tab, setTab] = useState<TabId>('all');
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState<Sort>('Newest first');
+  const [sort, setSort] = useState<Sort>('Newest');
   const tabs = (
     <Tabs
       tabs={[
@@ -33,7 +33,7 @@ function useListChrome(placeholder: string, sorts: Sort[]) {
   return { tab, q, sort, tabs };
 }
 
-/** "Add a word" / "Create a snippet" from the menu bar opens the Add dialog */
+/** "New word" / "New snippet" from the menu bar opens the Add dialog */
 function useAddRequest(open: () => void) {
   const add = useNav((n) => !!n.add);
   useEffect(() => {
@@ -46,10 +46,10 @@ function useAddRequest(open: () => void) {
 
 function sortItems<T extends { created: number; starred?: boolean }>(items: T[], sort: Sort, key: (t: T) => string) {
   const out = [...items];
-  if (sort === 'Newest first') out.sort((a, b) => b.created - a.created);
-  if (sort === 'Oldest first') out.sort((a, b) => a.created - b.created);
-  if (sort === 'Alphabetical (A-Z)') out.sort((a, b) => key(a).localeCompare(key(b)));
-  if (sort === 'Starred first') out.sort((a, b) => Number(!!b.starred) - Number(!!a.starred) || b.created - a.created);
+  if (sort === 'Newest') out.sort((a, b) => b.created - a.created);
+  if (sort === 'Oldest') out.sort((a, b) => a.created - b.created);
+  if (sort === 'A to Z') out.sort((a, b) => key(a).localeCompare(key(b)));
+  if (sort === 'Starred on top') out.sort((a, b) => Number(!!b.starred) - Number(!!a.starred) || b.created - a.created);
   return out;
 }
 
@@ -70,7 +70,7 @@ function highlight(text: string, q: string): ReactNode {
 export function Dictionary() {
   const words = useStore((s) => s.dictionary);
   const heroHidden = useStore((s) => s.dismissed.dictionaryHero);
-  const { tab, q, sort, tabs } = useListChrome('Search your vocabulary', ['Starred first', 'Newest first', 'Oldest first', 'Alphabetical (A-Z)']);
+  const { tab, q, sort, tabs } = useListChrome('Find a word', ['Starred on top', 'Newest', 'Oldest', 'A to Z']);
   const [modal, setModal] = useState<null | { edit?: DictWord; preset?: string }>(null);
   useAddRequest(() => setModal({}));
   const [del, setDel] = useState<DictWord | null>(null);
@@ -96,9 +96,9 @@ export function Dictionary() {
         const [a, b] = l.split(/\s*(?:,|->|→)\s*/);
         return b ? { id: uid(), misspelling: a, word: b, scope: 'personal', created: Date.now() } : { id: uid(), word: a, scope: 'personal', created: Date.now() };
       });
-    if (!items.length) return toast('No dictionary items found in file', { tone: 'error' });
+    if (!items.length) return toast('That file has no words Dictate can read', { tone: 'error' });
     setState((s) => ({ dictionary: [...items, ...s.dictionary] }));
-    toast(`${items.length} words imported`);
+    toast(`Imported ${items.length} words`);
   };
 
   return (
@@ -110,7 +110,7 @@ export function Dictionary() {
             Import
           </button>
           <button className="btn btn-primary" onClick={() => setModal({})}>
-            Add new
+            New word
           </button>
           <input ref={file} type="file" accept=".txt,.csv" hidden onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
         </div>
@@ -123,12 +123,12 @@ export function Dictionary() {
             palette="amber"
             title={
               <>
-                Dictate spells it the way <em>you</em> do.
+                Names and jargon, <em>spelled right</em>.
               </>
             }
             desc={
               <>
-                Fix a word once or add it here yourself, and your <b>names, team jargon and unusual spellings</b> come out right in every dictation and meeting note.
+                Add a word here or correct it once in a dictation. From then on <b>people, products and odd spellings</b> are written your way, in dictations and meetings alike.
               </>
             }
             wide
@@ -136,7 +136,7 @@ export function Dictionary() {
             cta={
               <>
                 <button className="btn btn-lumen btn-lg-chip" onClick={() => setModal({})}>
-                  Add new word
+                  Add a word
                 </button>
                 {['Priya', 'Mateo', 'Kubernetes', 'Figma'].map((w) => (
                   <button key={w} className="btn btn-frost btn-lg-chip" onClick={() => setModal({ preset: w })}>
@@ -181,8 +181,8 @@ export function Dictionary() {
         ) : (
           (q || tab !== 'all') && (
             <div className="empty-container">
-              <b>No results found</b>
-              <span className="muted">{q ? 'No words found matching your search' : 'No words here yet'}</span>
+              <b>Nothing here</b>
+              <span className="muted">{q ? 'No word matches that search' : 'The list is empty'}</span>
             </div>
           )
         )}
@@ -190,8 +190,8 @@ export function Dictionary() {
       {modal && <WordModal edit={modal.edit} preset={modal.preset} onClose={() => setModal(null)} />}
       {del && (
         <Confirm
-          title="Delete from personal vocabulary?"
-          subtitle={`'${del.misspelling ? `${del.misspelling} → ${del.word}` : del.word}' will be deleted permanently.`}
+          title="Remove this word?"
+          subtitle={`'${del.misspelling ? `${del.misspelling} → ${del.word}` : del.word}' is removed from your dictionary.`}
           onClose={() => setDel(null)}
           onConfirm={() => {
             setState((s) => ({ dictionary: s.dictionary.filter((x) => x.id !== del.id) }));
@@ -219,12 +219,12 @@ function WordModal({ edit, preset, onClose }: { edit?: DictWord; preset?: string
       starred: edit?.starred,
     };
     setState((s) => ({ dictionary: edit ? s.dictionary.map((x) => (x.id === edit.id ? item : x)) : [item, ...s.dictionary] }));
-    toast(edit ? `Updated "${item.word}"` : replace ? `"${item.word}" added as a replacement for "${item.misspelling}"` : `"${item.word}" added successfully`);
+    toast(edit ? `Saved "${item.word}"` : replace ? `"${item.misspelling}" will now be written "${item.word}"` : `"${item.word}" is in your dictionary`);
     onClose();
   };
   return (
     <Dialog
-      title={edit ? 'Edit word' : 'Add to vocabulary'}
+      title={edit ? 'Change word' : 'New word'}
       onClose={onClose}
       width={520}
       actions={
@@ -233,14 +233,14 @@ function WordModal({ edit, preset, onClose }: { edit?: DictWord; preset?: string
             Cancel
           </button>
           <button className="btn btn-primary" onClick={save} disabled={!word.trim() || (replace && !mis.trim())}>
-            {edit ? 'Save' : 'Add word'}
+            {edit ? 'Save' : 'Add'}
           </button>
         </>
       }
     >
       <div className="field-label">
-        <span>Correct a misspelling</span>
-        <Switch on={replace} onChange={setReplace} label="Correct a misspelling" />
+        <span>Replace a wrong spelling</span>
+        <Switch on={replace} onChange={setReplace} label="Replace a wrong spelling" />
       </div>
       <div className="row-gap" style={{ gap: 12 }}>
         {replace && (
@@ -252,7 +252,7 @@ function WordModal({ edit, preset, onClose }: { edit?: DictWord; preset?: string
         <input
           className="field"
           autoFocus={!replace}
-          placeholder={replace ? 'Correct spelling' : 'Add a new word'}
+          placeholder={replace ? 'Write it as' : 'Word or name'}
           value={word}
           maxLength={120}
           onChange={(e) => setWord(e.target.value)}
@@ -267,7 +267,7 @@ function WordModal({ edit, preset, onClose }: { edit?: DictWord; preset?: string
 export function Snippets() {
   const snippets = useStore((s) => s.snippets);
   const heroHidden = useStore((s) => s.dismissed.snippetsHero);
-  const { tab, q, sort, tabs } = useListChrome('Search your snippets', ['Newest first', 'Oldest first', 'Alphabetical (A-Z)']);
+  const { tab, q, sort, tabs } = useListChrome('Find a snippet', ['Newest', 'Oldest', 'A to Z']);
   const [modal, setModal] = useState<null | { edit?: Snippet; preset?: { trigger: string; expansion: string } }>(null);
   useAddRequest(() => setModal({}));
   const [del, setDel] = useState<Snippet | null>(null);
@@ -284,8 +284,8 @@ export function Snippets() {
   );
   const EX = [
     { trigger: 'my calendar link', expansion: 'https://example.com/book-a-call' },
-    { trigger: 'shorten prompt', expansion: 'Make this shorter and clearer...' },
-    { trigger: 'follow up email', expansion: 'Hi, just checking in on the note I sent...' },
+    { trigger: 'make it shorter', expansion: 'Cut this down to the key points...' },
+    { trigger: 'checking in', expansion: 'Hi, any news on the note I sent last week?' },
   ];
 
   return (
@@ -297,7 +297,7 @@ export function Snippets() {
             Import
           </button>
           <button className="btn btn-primary" onClick={() => setModal({})}>
-            Add new
+            New snippet
           </button>
           <input
             ref={file}
@@ -312,9 +312,9 @@ export function Snippets() {
                 .map((l) => l.split(/\s*(?:,|->|→)\s*/))
                 .filter((p) => p.length >= 2 && p[0])
                 .map(([t, ...rest]) => ({ id: uid(), trigger: t.trim(), expansion: rest.join(', ').trim(), scope: 'personal' as Scope, created: Date.now() }));
-              if (!items.length) return toast('No snippets found in file', { tone: 'error' });
+              if (!items.length) return toast('That file has no snippets Dictate can read', { tone: 'error' });
               setState((s) => ({ snippets: [...items, ...s.snippets] }));
-              toast(`${items.length} snippets imported`);
+              toast(`Imported ${items.length} snippets`);
             }}
           />
         </div>
@@ -327,10 +327,10 @@ export function Snippets() {
             palette="night"
             title={
               <>
-                Words <em>you</em> never need to type twice.
+                Say a cue, <em>get the full text</em>.
               </>
             }
-            desc="Keep the text you reach for all the time, like a link, a sign-off or a prompt, and say a short cue to paste it in."
+            desc="Links, sign-offs, addresses, long prompts: store them once, then speak a short trigger to drop them in."
             onClose={() => setState((s) => ({ dismissed: { ...s.dismissed, snippetsHero: true } }))}
           >
             <div className="snip-examples">
@@ -346,7 +346,7 @@ export function Snippets() {
             </div>
             <div className="hero-cta">
               <button className="btn btn-lumen btn-lg-chip" onClick={() => setModal({})}>
-                Add new snippet
+                Add a snippet
               </button>
             </div>
           </Hero>
@@ -372,8 +372,8 @@ export function Snippets() {
         ) : (
           (q || tab !== 'all') && (
             <div className="empty-container">
-              <b>No results found</b>
-              <span className="muted">{q ? 'No snippets found matching your search' : 'No snippets here yet'}</span>
+              <b>Nothing here</b>
+              <span className="muted">{q ? 'No snippet matches that search' : 'The list is empty'}</span>
             </div>
           )
         )}
@@ -381,8 +381,8 @@ export function Snippets() {
       {modal && <SnippetModal edit={modal.edit} preset={modal.preset} onClose={() => setModal(null)} />}
       {del && (
         <Confirm
-          title="Delete this snippet?"
-          subtitle={`'${del.trigger}' will be deleted permanently.`}
+          title="Remove this snippet?"
+          subtitle={`'${del.trigger}' stops expanding and is removed.`}
           onClose={() => setDel(null)}
           onConfirm={() => {
             setState((s) => ({ snippets: s.snippets.filter((x) => x.id !== del.id) }));
@@ -401,15 +401,15 @@ function SnippetModal({ edit, preset, onClose }: { edit?: Snippet; preset?: { tr
   const team = edit?.scope === 'team';
   const ok = trigger.trim() && exp.trim() && exp.length <= MAX;
   const save = () => {
-    if (!ok) return toast('Please enter a snippet and its expansion', { tone: 'error' });
+    if (!ok) return toast('Fill in both the trigger and the text', { tone: 'error' });
     const item: Snippet = { id: edit?.id ?? uid(), trigger: trigger.trim(), expansion: exp.trim(), scope: team ? 'team' : 'personal', created: edit?.created ?? Date.now() };
     setState((s) => ({ snippets: edit ? s.snippets.map((x) => (x.id === edit.id ? item : x)) : [item, ...s.snippets] }));
-    toast(edit ? `Updated "${item.trigger}"` : `"${item.trigger}" added successfully`);
+    toast(edit ? `Saved "${item.trigger}"` : `Say "${item.trigger}" to use it`);
     onClose();
   };
   return (
     <Dialog
-      title={edit ? 'Edit snippet' : 'Add snippet'}
+      title={edit ? 'Change snippet' : 'New snippet'}
       onClose={onClose}
       width={640}
       actions={
@@ -418,16 +418,16 @@ function SnippetModal({ edit, preset, onClose }: { edit?: Snippet; preset?: { tr
             Cancel
           </button>
           <button className="btn btn-primary" disabled={!ok} onClick={save}>
-            {edit ? 'Save' : 'Add snippet'}
+            {edit ? 'Save' : 'Add'}
           </button>
         </>
       }
     >
-      <input className="field" autoFocus placeholder="Snippet" value={trigger} onChange={(e) => setTrigger(e.target.value)} />
+      <input className="field" autoFocus placeholder="Trigger phrase" value={trigger} onChange={(e) => setTrigger(e.target.value)} />
       <textarea
         className="field"
         rows={10}
-        placeholder="Expansion (you can use {name}, {email}, {date}, {time})"
+        placeholder="Text to insert ({name}, {email}, {date} and {time} work here)"
         value={exp}
         onChange={(e) => setExp(e.target.value)}
         onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && save()}

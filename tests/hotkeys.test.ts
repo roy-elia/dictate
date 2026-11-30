@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { allActions, chordLabel, chordWarning, defaultHotkeyMap, helperBindings, keyChip, mouseButtonName, normalize, reservedWarning, toAccelerator, validateChord } from '../src/shared/hotkeys';
 
-const transforms = [{ id: 't1', name: 'Polish' }, { id: 't2', name: 'Prompt Engineer' }];
+const transforms = [{ id: 't1', name: 'Tighten' }, { id: 't2', name: 'Structured prompt' }];
 const actions = allActions(transforms);
 const map = defaultHotkeyMap(transforms);
 const act = (id: string) => actions.find((a) => a.id === id)!;
@@ -14,29 +14,29 @@ describe('validateChord', () => {
   });
   it('fn alone is fine for push-to-talk but not for hands-free', () => {
     expect(check('ptt', ['fn'])).toBeNull();
-    expect(check('handsfree', ['fn'])).toMatch(/needs a key besides modifiers/);
+    expect(check('handsfree', ['fn'])).toMatch(/needs a normal key/);
   });
   it('refuses a single letter without a modifier', () => {
-    expect(check('pasteLast', ['k'])).toBe('Shortcut must include a modifier key or a valid mouse button');
+    expect(check('pasteLast', ['k'])).toBe('Add a modifier (⌘ ⌥ ⌃ ⇧ fn) or use a mouse button');
   });
   it('allows Esc alone only for Cancel', () => {
     expect(check('pasteLast', ['esc'])).toMatch(/modifier/);
   });
   it('refuses shift + letter (would break typing)', () => {
-    expect(check('pasteLast', ['shift', 'a'])).toMatch(/needed for typing/);
+    expect(check('pasteLast', ['shift', 'a'])).toMatch(/way of typing/);
   });
   it('refuses system and app-wide combos', () => {
-    for (const c of [['cmd', 'space'], ['cmd', 'tab'], ['cmd', 'q'], ['cmd', 'c'], ['shift', 'cmd', '4']]) expect(check('scratchpad', c), c.join('+')).toMatch(/not allowed/);
+    for (const c of [['cmd', 'space'], ['cmd', 'tab'], ['cmd', 'q'], ['cmd', 'c'], ['shift', 'cmd', '4']]) expect(check('scratchpad', c), c.join('+')).toMatch(/taken by macOS/);
   });
   it('refuses more than 3 keys', () => {
-    expect(check('scratchpad', ['ctrl', 'opt', 'cmd', 'k'])).toBe('Shortcut must contain 3 or fewer keys');
+    expect(check('scratchpad', ['ctrl', 'opt', 'cmd', 'k'])).toBe('Use at most 3 keys');
   });
   it('refuses two non-modifier keys', () => {
     expect(check('scratchpad', ['opt', 'a', 'b'])).toMatch(/one key/);
   });
   it('reports a conflict with another action', () => {
-    expect(check('scratchpad', ['opt', 'space'])).toBe('This shortcut is already in use by “Hands-free mode”');
-    expect(check('scratchpad', ['opt', '1'])).toMatch(/Polish/);
+    expect(check('scratchpad', ['opt', 'space'])).toBe('“Hands-free dictation” already uses these keys');
+    expect(check('scratchpad', ['opt', '1'])).toMatch(/Tighten/);
   });
   it('contextual actions only clash within the same context', () => {
     // Cancel (while recording) and View changes (after a Transform) may not share, but Esc is free elsewhere
@@ -45,7 +45,7 @@ describe('validateChord', () => {
   });
   it('refuses a duplicate within the same action', () => {
     const m = { ...map, scratchpad: [['opt', 's']] };
-    expect(validateChord(act('scratchpad'), ['opt', 's'], m, actions)).toBe('This shortcut is already in use');
+    expect(validateChord(act('scratchpad'), ['opt', 's'], m, actions)).toBe('These keys are already set for this action');
   });
   it('accepts mouse buttons alone or with modifiers', () => {
     expect(check('scratchpad', ['mouse4'])).toBeNull();
@@ -57,7 +57,7 @@ describe('validateChord', () => {
 
 describe('warnings', () => {
   it('hands-free containing the push-to-talk keys', () => {
-    expect(chordWarning('handsfree', ['fn', 'space'], map)).toMatch(/contains your Push-to-talk keys/);
+    expect(chordWarning('handsfree', ['fn', 'space'], map)).toMatch(/include your hold-to-dictate keys/);
     expect(chordWarning('handsfree', ['opt', 'space'], map)).toBeNull();
   });
   it('macOS defaults that can be turned off', () => {

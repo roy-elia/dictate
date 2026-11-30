@@ -4,7 +4,13 @@ On-device voice dictation and meeting notes for macOS: hold a key, speak, and th
 
 ## Screenshots
 
-<!-- TODO: add screenshots of the hub window, the Flow Bar while dictating and a Notetaker meeting note. -->
+Rendered from the app's own UI with its built-in sample data.
+
+![Home: dictation history and stats](docs/screenshots/home.png)
+
+![A Notetaker meeting note with its summary](docs/screenshots/meeting-note.png)
+
+![The Dictate pill: ready, listening hands-free, and working](docs/screenshots/pill.png)
 
 ## Features
 
@@ -13,16 +19,17 @@ On-device voice dictation and meeting notes for macOS: hold a key, speak, and th
 - **Text clean-up without a model.** Removes fillers and stutters, applies your dictionary and snippets, and keeps text literal in code editors and terminals. Saying "press enter" at the end presses Return after pasting.
 - **Learns from your edits.** When you correct a name right after dictating it, the corrected spelling is added to your dictionary.
 - **Notetaker.** Records a meeting from your microphone and your Mac's sound output (Core Audio process tap), shows live words in a side panel, and saves a note with the transcript. Transcripts from other notetakers can be imported (WebVTT, SubRip, Otter text).
-- **Optional Claude features** with your own Anthropic API key: dictation polish, Transforms, Instruct Mode and Command Mode (speak an instruction about the text on screen or the selected text), meeting summaries, questions about a meeting with ready-made prompts, translation, and a monthly spending limit.
+- **Optional Claude features** with your own Anthropic API key: dictation polish, rewrite styles (rewrite the selected text with a shortcut), voice draft and voice edit (speak an instruction about the text on screen or the selected text), meeting summaries, questions about a meeting with ready-made templates, translation, and a monthly spending limit.
 - **Local MCP server.** Gives Claude Desktop or another MCP client read-only access to Notetaker notes (`list_meetings`, `get_meeting`, `search_meetings`), over stdio or HTTP on 127.0.0.1. Dictation history is not exposed.
-- **Flow Bar.** A small capsule at the edge of the screen shows the recording state. Closing the window keeps the capsule and shortcuts running; the app quits from its menu-bar icon.
+- **Dictate pill.** A small pill at the edge of the screen shows the recording state and holds shortcuts to Notetaker, Quick notes and rewrite styles. Closing the window keeps the pill and shortcuts running; the app quits from its menu-bar icon.
+- **Quick notes.** A small always-on-top notes window you can type or dictate into.
 - **Data on your Mac.** History, notes, dictionary and settings are kept in one JSON file, with retention settings and a JSON export.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  R["Renderer (React)<br/>hub window, Flow Bar, Scratchpad"] <-->|"IPC (preload bridge)"| M["Electron main process<br/>state, text pipeline, Claude calls"]
+  R["Renderer (React)<br/>Dictate window, pill, Quick notes"] <-->|"IPC (preload bridge)"| M["Electron main process<br/>state, text pipeline, Claude calls"]
   M <-->|"JSON lines"| H["DictateHelper (Swift)<br/>event tap, mic, paste,<br/>system audio, calendar, Apple Speech"]
   M <-->|"JSON lines"| P["DictateParakeet (Swift)<br/>Parakeet via FluidAudio"]
   M <-->|"HTTP on 127.0.0.1"| W["whisper-server<br/>(whisper.cpp, Metal / Core ML)"]
@@ -31,7 +38,7 @@ flowchart LR
 ```
 
 - `electron/`: main process. Windows, IPC, the data store (`data.ts`), speech engines (`parakeet.ts`, `whisper.ts`), Claude calls (`ai.ts`), the MCP server (`mcpServer.ts`, `mcpTools.ts`, `mcp-stdio.ts`) and menus.
-- `src/`: React renderer (pages, settings, Flow Bar). `src/shared/` holds the logic both sides use, covered by the unit tests: text pipeline, hotkeys, state, auto-learn, transcript import, AI usage.
+- `src/`: React renderer (pages, settings, the pill in `src/flowbar/`). `src/shared/` holds the logic both sides use, covered by the unit tests: text pipeline, hotkeys, state, auto-learn, transcript import, AI usage.
 - `native/DictateHelper.swift`: one Swift helper process for global shortcuts (CGEventTap), microphone capture, pasting, the system-audio tap, Accessibility checks, calendar access and Apple Speech.
 - `native/parakeet/`: a Swift package that runs Parakeet through [FluidAudio](https://github.com/FluidInference/FluidAudio).
 - `scripts/`: builds whisper.cpp, bundles the main process with esbuild, signs and installs the app, and generates the UI sounds.

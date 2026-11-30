@@ -200,7 +200,7 @@ export function splitPressEnter(raw: string): { text: string; enter: boolean } {
   return re.test(raw) ? { text: raw.replace(re, '').trim(), enter: true } : { text: raw, enter: false };
 }
 
-/** "stacked messages": in chat apps, send each paragraph (or, in one paragraph, each sentence) as its own message */
+/** "send sentences separately": in chat apps, send each paragraph (or, in one paragraph, each sentence) as its own message */
 export function stackMessages(text: string): string[] {
   const paras = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   if (paras.length > 1) return paras;

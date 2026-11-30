@@ -221,7 +221,7 @@ export function Dialog({
   );
 }
 
-export function Confirm({ title, subtitle, confirm = 'Yes, delete it', onConfirm, onClose }: { title: string; subtitle?: string; confirm?: string; onConfirm: () => void; onClose: () => void }) {
+export function Confirm({ title, subtitle, confirm = 'Delete', onConfirm, onClose }: { title: string; subtitle?: string; confirm?: string; onConfirm: () => void; onClose: () => void }) {
   return (
     <Dialog
       title={title}

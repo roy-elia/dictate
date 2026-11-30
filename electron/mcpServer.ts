@@ -124,10 +124,10 @@ export async function addToClaude(win: BrowserWindow | null): Promise<{ ok: bool
   const entry = stdioEntry();
   const opts = {
     type: 'question' as const,
-    buttons: ['Add to Claude', 'Cancel'],
+    buttons: ['Connect', 'Cancel'],
     defaultId: 0,
     cancelId: 1,
-    message: 'Add Dictate to Claude Desktop?',
+    message: 'Connect Dictate to Claude Desktop?',
     detail:
       `This adds an MCP server named "${SERVER_NAME}" to:\n${claudeConfig}\n\n` +
       'Claude will be able to list, read and search your Notetaker meeting notes (never your dictations). ' +

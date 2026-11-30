@@ -8,9 +8,9 @@ export interface HistoryItem {
   id: string;
   ts: number;
   text: string;
-  /** text as cleaned up, kept while "Undo AI edit" shows the raw transcript */
+  /** text as cleaned up, kept while "Back to what I said" shows the raw transcript */
   cleaned?: string;
-  /** raw transcript before clean-up (for Undo AI edit / Retry) */
+  /** raw transcript before clean-up (for "Back to what I said" and transcribing again) */
   original?: string;
   status: 'ok' | 'dismissed';
   flagged?: boolean;

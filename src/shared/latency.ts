@@ -1,4 +1,4 @@
-/* Pure helpers for the dictation fast path: final-text choice, timing records, and the Flow Bar mic label.
+/* Pure helpers for the dictation fast path: final-text choice, timing records, and the pill mic label.
    Shared by the main process and tests; no Electron imports. */
 
 /** the helper's final text, or the last partial the main process saw if the final came back empty */

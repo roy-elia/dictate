@@ -8,7 +8,7 @@ export default defineConfig({
   server: { port: 5188, strictPort: true },
   build: {
     rollupOptions: {
-      // hub (index.html) and the desktop Flow Bar panel (flowbar.html)
+      // hub (index.html) and the desktop pill panel (flowbar.html)
       input: { main: 'index.html', flowbar: 'flowbar.html' },
     },
   },

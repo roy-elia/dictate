@@ -1,4 +1,4 @@
-/* The Flow Bar as it runs in its own transparent, click-through panel window (desktop app only).
+/* The pill as it runs in its own transparent, click-through panel window (desktop app only).
    Dictation runs in the main process + native helper; this renderer only draws state and forwards clicks. */
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Mic, Square, WandSparkles, X } from 'lucide-react';
@@ -13,7 +13,7 @@ interface Note {
   tone?: 'error';
   action?: { id: string; label: string };
 }
-const BARS = 10;
+const BARS = 7;
 const withKey = (text: string, key: string) => (key ? `${text} (${key})` : text);
 
 export default function NativeFlowBar() {
@@ -70,7 +70,7 @@ export default function NativeFlowBar() {
       native.on('dictation:status', (s) => {
         setPhase(s.phase);
         if (s.phase === 'recording') setHandsFree(!!s.handsFree);
-        setKindLabel(s.kind === 'transform' ? (s.label ?? 'Transform') : '');
+        setKindLabel(s.kind === 'transform' ? (s.label ?? 'Rewrite') : '');
         // only when a recording begins (status repeats with every live partial; notes such as "1 minute left" stay)
         if (s.phase === 'recording' && lastPhase.current !== 'recording') {
           setNote(null);
@@ -88,7 +88,7 @@ export default function NativeFlowBar() {
       native.on('dictation:result', (r) => {
         // a successful paste needs no message; only problems are shown
         if (r.note) notify({ text: r.note, tone: 'error' }, 6000);
-        else if (!r.pasted) notify({ text: r.reason ?? 'Copied to the clipboard' }, 6000);
+        else if (!r.pasted) notify({ text: r.reason ?? 'On the clipboard' }, 6000);
       }),
       native.on('flowbar:note', (n) => notify(n, n.action ? 6000 : n.tone === 'error' ? 6000 : 4000)),
       native.on('flowbar:changes', (c) => {
@@ -163,7 +163,7 @@ export default function NativeFlowBar() {
   return (
     <div className={`flowbar-host dock-${cfg.dock}`}>
       {changes && (
-        <div className="fb-changes" data-interactive role="dialog" aria-label="Transform changes">
+        <div className="fb-changes" data-interactive role="dialog" aria-label="Rewrite comparison">
           <div className="fb-changes-head">
             <b>{changes.name}</b>
             <span className="fb-changes-legend">
@@ -200,7 +200,7 @@ export default function NativeFlowBar() {
         </div>
       )}
       {phase === 'recording' && cfg.creatorMode && <div className="fb-tip">Dictating with Dictate</div>}
-      {phase === 'processing' && kindLabel && <div className="fb-tip">Running {kindLabel}…</div>}
+      {phase === 'processing' && kindLabel && <div className="fb-tip">{kindLabel}…</div>}
       {tip && (look === 'ready' || look === 'recording') && <div className="fb-tip">{tip}</div>}
       <div
         className="fb-hot"
@@ -242,7 +242,7 @@ export default function NativeFlowBar() {
               className="fb-mic"
               aria-label="Dictate"
               onMouseEnter={() =>
-                setTip(L.ptt ? `Click, or hold ${L.ptt} to dictate${L.handsfree ? ` · ${L.handsfree} hands-free` : ''}` : L.handsfree ? `Click or press ${L.handsfree} to dictate` : 'Click to dictate')
+                setTip(L.ptt ? `Click, or hold ${L.ptt} and talk${L.handsfree ? ` · tap ${L.handsfree} for hands-free` : ''}` : L.handsfree ? `Click, or tap ${L.handsfree}, and talk` : 'Click and talk')
               }
               onMouseLeave={() => setTip(null)}
               onClick={() => {
@@ -258,20 +258,16 @@ export default function NativeFlowBar() {
               {Array.from({ length: BARS }, (_, i) => {
                 // tallest in the middle; the wave animation runs outwards from the centre
                 const d = Math.abs((BARS - 1) / 2 - i);
-                const style = { '--bar-height-scale': Math.max(0, 1 - (d * d) / 48), animationDelay: `${0.1 * (i < BARS / 2 ? i : i - BARS)}s` } as CSSProperties;
+                const style = { '--bar-height-scale': Math.max(0.2, 1 - (d * d) / 16), animationDelay: `${-0.12 * d}s` } as CSSProperties;
                 return <span key={i} style={style} />;
               })}
             </div>
           )}
           {look === 'processing' && (
-            <span className="fb-spinner" aria-label="Processing">
-              {Array.from({ length: 8 }, (_, i) => (
-                <i key={i} style={{ transform: `rotate(${45 * i}deg) translate(0, -6px)`, animationDelay: `${-0.1375 * (7 - i)}s` }} />
-              ))}
-            </span>
+            <span className="fb-spinner" aria-label="Working" />
           )}
           {look === 'recording' && handsFree && (
-            <button className="fb-round" aria-label="Finish" onMouseEnter={() => setTip(withKey('Finish and paste', L.handsfree))} onMouseLeave={() => setTip(null)} onClick={toggle}>
+            <button className="fb-round" aria-label="Finish" onMouseEnter={() => setTip(withKey('Done, paste it', L.handsfree))} onMouseLeave={() => setTip(null)} onClick={toggle}>
               <Square size={9} fill="currentColor" strokeWidth={0} />
             </button>
           )}
@@ -280,20 +276,20 @@ export default function NativeFlowBar() {
           <div className="fb-pickers">
             <button
               className={`fb-disc ${cfg.meeting ? 'live' : ''}`}
-              aria-label={cfg.meeting ? 'Stop Notetaker' : 'Start Notetaker'}
-              onMouseEnter={() => setTip(withKey(cfg.meeting ? 'Stop Notetaker' : 'Start Notetaker', L.notetaker))}
+              aria-label={cfg.meeting ? 'End recording' : 'Record a meeting'}
+              onMouseEnter={() => setTip(withKey(cfg.meeting ? 'End recording' : 'Record a meeting', L.notetaker))}
               onMouseLeave={() => setTip(null)}
               onClick={() => native?.send('meeting:toggle')}
             >
               <NotetakerIcon size={14} />
             </button>
             {cfg.scratchpadInBar && (
-              <button className="fb-disc" aria-label="Scratchpad" onMouseEnter={() => setTip(withKey('Scratchpad', L.scratchpad))} onMouseLeave={() => setTip(null)} onClick={() => native?.send('scratchpad:open')}>
+              <button className="fb-disc" aria-label="Quick note" onMouseEnter={() => setTip(withKey('Quick note', L.scratchpad))} onMouseLeave={() => setTip(null)} onClick={() => native?.send('scratchpad:open')}>
                 <ScratchpadIcon size={14} />
               </button>
             )}
             {cfg.transformsOptIn && (
-              <button className="fb-disc" aria-label="Transforms" onMouseEnter={() => setTip('Transforms: select text, then press a Transform shortcut')} onMouseLeave={() => setTip(null)} onClick={() => native?.send('hub:open', { page: 'transforms' })}>
+              <button className="fb-disc" aria-label="Rewrite styles" onMouseEnter={() => setTip('Rewrite styles: select text, then press a style’s keys')} onMouseLeave={() => setTip(null)} onClick={() => native?.send('hub:open', { page: 'transforms' })}>
                 <WandSparkles size={14} />
               </button>
             )}
