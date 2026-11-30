@@ -2,7 +2,7 @@
 
 # Dictate
 
-On-device voice dictation and meeting notes for macOS: hold a key, speak, and the text is pasted into the app you are using.
+Voice dictation and meeting notes for macOS, with local speech recognition: hold a key, speak, and the text is pasted into the app you are using.
 
 **[Try the demo](https://roy-elia.github.io/?demo=roy-flow)** · Simulated, runs in the browser; the app itself needs macOS. More projects: [roy-elia.github.io](https://roy-elia.github.io)
 
@@ -19,7 +19,7 @@ Rendered from the app's own UI with its built-in sample data.
 ## Features
 
 - **Dictation in any app.** Hold Fn to talk and release to paste, or use hands-free mode: press once to start and again to paste. Esc cancels. Shortcuts can be changed in Settings.
-- **Speech to text on the Mac.** NVIDIA Parakeet on the Neural Engine is the default engine. Whisper (whisper.cpp) takes over for languages Parakeet does not cover, or until the Parakeet model is downloaded. Apple Speech can also be chosen.
+- **Speech to text.** NVIDIA Parakeet on the Neural Engine is the default engine. Whisper (whisper.cpp) takes over for languages Parakeet does not cover, or until the Parakeet model is downloaded. Apple Speech can also be chosen, and fills in while another engine is not ready (see [Privacy](#privacy)).
 - **Text clean-up without a model.** Removes fillers and stutters, applies your dictionary and snippets, and keeps text literal in code editors and terminals. Saying "press enter" at the end presses Return after pasting.
 - **Learns from your edits.** When you correct a name right after dictating it, the corrected spelling is added to your dictionary.
 - **Notetaker.** Records a meeting from your microphone and your Mac's sound output (Core Audio process tap), shows live words in a side panel, and saves a note with the transcript. Transcripts from other notetakers can be imported (WebVTT, SubRip, Otter text).
