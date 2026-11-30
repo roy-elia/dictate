@@ -4,6 +4,8 @@
 
 On-device voice dictation and meeting notes for macOS: hold a key, speak, and the text is pasted into the app you are using.
 
+**[Try the demo](https://roy-elia.github.io/?demo=roy-flow)** · Simulated, runs in the browser; the app itself needs macOS. More projects: [roy-elia.github.io](https://roy-elia.github.io)
+
 ## Screenshots
 
 Rendered from the app's own UI with its built-in sample data.
