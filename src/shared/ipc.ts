@@ -250,7 +250,7 @@ export const EVENT_CHANNELS: (keyof EventChannels)[] = [
   'flowbar:note', 'access:changed', 'hotkeys:keys', 'meeting:status', 'calendar:changed', 'ai:chunk', 'ai:done', 'toast', 'whisper:status', 'parakeet:status', 'ai:usage',
 ];
 
-export interface RoyFlowBridge {
+export interface DictateBridge {
   isElectron: true;
   platform: string;
   send<K extends keyof SendChannels>(channel: K, ...payload: SendChannels[K] extends void ? [] : [SendChannels[K]]): void;

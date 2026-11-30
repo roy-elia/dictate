@@ -65,7 +65,7 @@ export default function Home() {
             palette="cinema"
             title={
               <>
-                Make Roy Flow sound like <em>you</em>
+                Make Dictate sound like <em>you</em>
               </>
             }
             desc="Give each app its own writing style, from relaxed chats to tidy emails."
@@ -316,7 +316,7 @@ function HistoryRow({ h, selected, onSelect }: { h: HistoryItem; selected: boole
               run: async () => {
                 if (!native) return toast('Audio is only kept by the desktop app', { tone: 'error' });
                 if (!h.audio) return toast('No audio was kept for this dictation', { tone: 'error' });
-                const r = await native.invoke('audio:extract', { file: h.audio, name: `Roy Flow ${new Date(h.ts).toISOString().slice(0, 16).replace(':', '-')}` });
+                const r = await native.invoke('audio:extract', { file: h.audio, name: `Dictate ${new Date(h.ts).toISOString().slice(0, 16).replace(':', '-')}` });
                 if (r.ok) toast(`Saved ${r.path}`);
               },
             },

@@ -12,7 +12,7 @@ export interface RpcRequest {
 const TOOLS = [
   {
     name: 'list_meetings',
-    description: 'List the user\'s Roy Flow Notetaker meeting notes, newest first, with date, length and summary.',
+    description: 'List the user\'s Dictate Notetaker meeting notes, newest first, with date, length and summary.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -90,8 +90,8 @@ export function handleRpc(req: RpcRequest, meetings: () => Meeting[], version: s
       return ok({
         protocolVersion: typeof req.params?.protocolVersion === 'string' ? req.params.protocolVersion : '2025-06-18',
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'roy-flow-notetaker', version },
-        instructions: 'Read-only access to the user\'s Roy Flow Notetaker meeting notes. Dictation history is never exposed.',
+        serverInfo: { name: 'dictate-notetaker', version },
+        instructions: 'Read-only access to the user\'s Dictate Notetaker meeting notes. Dictation history is never exposed.',
       });
     case 'ping':
       return ok({});

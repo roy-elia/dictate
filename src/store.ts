@@ -9,7 +9,7 @@ import type { HistoryItem, State } from './shared/types';
 export type { AppCategory, Chat, ChatMessage, DictWord, HistoryItem, Meeting, Note, Scope, Snippet, State, Transform, TranscriptSegment, VoiceProfile } from './shared/types';
 
 /** where the browser build (and the pre-1.1 desktop app) kept everything */
-const LEGACY_KEY = 'roy-flow-state-v1';
+const LEGACY_KEY = 'dictate-state-v1';
 
 export { emptyState };
 const merge = mergeState;

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Parakeet, PARAKEET_DIR, PARAKEET_LANGS } from '../electron/parakeet';
 
-// a stand-in for RoyFlowParakeet that speaks the same line protocol
+// a stand-in for DictateParakeet that speaks the same line protocol
 const FAKE = `#!/usr/bin/env node
 const rl = require('readline').createInterface({ input: process.stdin });
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\\n');

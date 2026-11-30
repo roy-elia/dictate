@@ -8,7 +8,7 @@ const act = (id: string) => actions.find((a) => a.id === id)!;
 /** validate as the editor does: the chord replaces nothing in this action */
 const check = (id: string, chord: string[], m = map) => validateChord(act(id), chord, { ...m, [id]: [] }, actions);
 
-describe('validateChord (Wispr rules)', () => {
+describe('validateChord', () => {
   it('accepts the defaults', () => {
     for (const a of actions) for (const c of map[a.id] ?? []) expect(check(a.id, c), `${a.id} ${c}`).toBeNull();
   });

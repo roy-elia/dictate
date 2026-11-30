@@ -162,7 +162,7 @@ export default function FlowBar() {
     }
     const durationMs = Date.now() - startedAt.current;
     const words = wordCount(text);
-    const item: HistoryItem = { id: uid(), ts: Date.now(), text, original: raw, status: 'ok', app: 'Roy Flow', words, durationMs };
+    const item: HistoryItem = { id: uid(), ts: Date.now(), text, original: raw, status: 'ok', app: 'Dictate', words, durationMs };
     const intoNote = appendToOpenNote(text);
     setState((st) => ({ history: [item, ...st.history] }));
     navigator.clipboard?.writeText(text).catch(() => {});

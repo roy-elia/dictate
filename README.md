@@ -1,65 +1,91 @@
-# Roy Flow
+# Dictate
 
-Voice dictation and meeting notes for macOS that run on your Mac.
+On-device voice dictation and meeting notes for macOS: hold a key, speak, and the text is pasted into the app you are using.
 
-- **Dictation:** hold a shortcut, speak, and the text is pasted into the app you are using.
-- **Notetaker:** transcribes both sides of a call (your microphone and your Mac's sound) into a note with live words.
-- **Speech to text on your Mac:** NVIDIA Parakeet on the Neural Engine, with Whisper as a fallback. Your audio is not sent anywhere.
-- **Optional cleanup with Claude:** add your own Anthropic API key to tidy up text, run Command Mode and summarise meetings.
-- **Flow Bar:** a small capsule at the edge of the screen. Quitting the window keeps the capsule and shortcuts running.
+## Screenshots
+
+<!-- TODO: add screenshots of the hub window, the Flow Bar while dictating and a Notetaker meeting note. -->
+
+## Features
+
+- **Dictation in any app.** Hold Fn to talk and release to paste, or use hands-free mode: press once to start and again to paste. Esc cancels. Shortcuts can be changed in Settings.
+- **Speech to text on the Mac.** NVIDIA Parakeet on the Neural Engine is the default engine. Whisper (whisper.cpp) takes over for languages Parakeet does not cover, or until the Parakeet model is downloaded. Apple Speech can also be chosen.
+- **Text clean-up without a model.** Removes fillers and stutters, applies your dictionary and snippets, and keeps text literal in code editors and terminals. Saying "press enter" at the end presses Return after pasting.
+- **Learns from your edits.** When you correct a name right after dictating it, the corrected spelling is added to your dictionary.
+- **Notetaker.** Records a meeting from your microphone and your Mac's sound output (Core Audio process tap), shows live words in a side panel, and saves a note with the transcript. Transcripts from other notetakers can be imported (WebVTT, SubRip, Otter text).
+- **Optional Claude features** with your own Anthropic API key: dictation polish, Transforms, Instruct Mode and Command Mode (speak an instruction about the text on screen or the selected text), meeting summaries, questions about a meeting with ready-made prompts, translation, and a monthly spending limit.
+- **Local MCP server.** Gives Claude Desktop or another MCP client read-only access to Notetaker notes (`list_meetings`, `get_meeting`, `search_meetings`), over stdio or HTTP on 127.0.0.1. Dictation history is not exposed.
+- **Flow Bar.** A small capsule at the edge of the screen shows the recording state. Closing the window keeps the capsule and shortcuts running; the app quits from its menu-bar icon.
+- **Data on your Mac.** History, notes, dictionary and settings are kept in one JSON file, with retention settings and a JSON export.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  R["Renderer (React)<br/>hub window, Flow Bar, Scratchpad"] <-->|"IPC (preload bridge)"| M["Electron main process<br/>state, text pipeline, Claude calls"]
+  M <-->|"JSON lines"| H["DictateHelper (Swift)<br/>event tap, mic, paste,<br/>system audio, calendar, Apple Speech"]
+  M <-->|"JSON lines"| P["DictateParakeet (Swift)<br/>Parakeet via FluidAudio"]
+  M <-->|"HTTP on 127.0.0.1"| W["whisper-server<br/>(whisper.cpp, Metal / Core ML)"]
+  M --> S["MCP server<br/>stdio and local HTTP"]
+  M -.->|"optional, your key"| A["Anthropic API"]
+```
+
+- `electron/`: main process. Windows, IPC, the data store (`data.ts`), speech engines (`parakeet.ts`, `whisper.ts`), Claude calls (`ai.ts`), the MCP server (`mcpServer.ts`, `mcpTools.ts`, `mcp-stdio.ts`) and menus.
+- `src/`: React renderer (pages, settings, Flow Bar). `src/shared/` holds the logic both sides use, covered by the unit tests: text pipeline, hotkeys, state, auto-learn, transcript import, AI usage.
+- `native/DictateHelper.swift`: one Swift helper process for global shortcuts (CGEventTap), microphone capture, pasting, the system-audio tap, Accessibility checks, calendar access and Apple Speech.
+- `native/parakeet/`: a Swift package that runs Parakeet through [FluidAudio](https://github.com/FluidInference/FluidAudio).
+- `scripts/`: builds whisper.cpp, bundles the main process with esbuild, signs and installs the app, and generates the UI sounds.
+
+## Tech stack
+
+Electron 45, React 19, TypeScript, Vite, Vitest, esbuild and electron-builder. Swift 6 with AVFoundation, Core Audio, EventKit and the Speech framework. whisper.cpp and FluidAudio (Core ML) for speech recognition. The Anthropic TypeScript SDK for the optional Claude features.
+
+## Privacy
+
+- Audio is recorded and transcribed on the Mac. Recordings and transcripts are not uploaded.
+- Claude features are off until you add your own Anthropic API key. When you use one, the text it needs (the dictation, the selected or on-screen text, or the meeting transcript) is sent to Anthropic's API with that key. The key is stored encrypted with Electron's `safeStorage`.
+- The speech models are downloaded once from Hugging Face. The app has no account, analytics or server of its own.
+- The MCP server listens on 127.0.0.1 only, uses a per-install secret path, and is read-only.
 
 ## Requirements
 
-- A Mac with Apple silicon (M1 or later) running macOS 14 Sonoma or later
+- A Mac with Apple silicon, macOS 14 Sonoma or later (Notetaker's system-audio capture needs macOS 14.2)
 - Xcode Command Line Tools with Swift 6 (`xcode-select --install`)
-- Node.js 20.19 or later, or 22.12 or later (includes npm)
-- About 2 GB of free space for the build, plus 632 MB for the speech model
+- CMake and Git, to build whisper.cpp (`brew install cmake`)
+- Node.js 20.19 or later, or 22.12 or later
+- Disk space for the models: Parakeet 632 MB; the Whisper model is downloaded on first use
 
-## Install
-
-Clone only the latest version (no history, no other branches), then build and install:
-
-```bash
-git clone --depth 1 --single-branch https://github.com/roy-elia/roy-flow.git
-cd roy-flow
-npm ci
-npm run app:build
-npm run app:install
-open ~/Applications/Roy\ Flow.app
-```
-
-The first build takes several minutes, because Swift downloads and compiles the speech engine.
-`npm run app:install` copies the app to `~/Applications/Roy Flow.app`. If an older copy is running, it is closed first.
-
-The app is signed ad hoc, not notarised. Because you built it on your own Mac, macOS opens it without a warning.
-
-## First launch
-
-1. **Permissions:** allow these when macOS asks, or turn them on in System Settings › Privacy & Security:
-   - **Microphone:** to hear you
-   - **Accessibility:** to paste text
-   - **Input Monitoring:** for the shortcuts
-2. **Speech model:** in Settings, download the Parakeet speech model (632 MB, one time). Until it has finished, Roy Flow uses Whisper.
-3. **Claude (optional):** in Settings, paste your Anthropic API key. It is stored encrypted on your Mac and is never written to this repository.
-
-## Update
+## Build and run
 
 ```bash
-cd roy-flow
-git pull
+git clone https://github.com/roy-elia/dictate.git
+cd dictate
 npm ci
-npm run app:build
-npm run app:install
+npm run app:build     # web build, main process, Swift helpers, whisper-server, app bundle, ad-hoc signing
+npm run app:install   # copies the app to ~/Applications/Dictate.app and opens it
 ```
 
-## Uninstall
+`npm run app:build` builds `vendor/whisper/whisper-server` from whisper.cpp source (`scripts/build-whisper.sh`) when it is missing; the binary is not committed. Run `npm run whisper` to rebuild it. The first build takes several minutes while Swift fetches and compiles FluidAudio.
 
-Quit Roy Flow from its menu-bar icon (Quit Roy Flow). Then move `~/Applications/Roy Flow.app` to the Trash.
-Your notes, settings and models are in `~/Library/Application Support/Roy Flow`. Delete that folder too if you want them gone.
+The app is signed ad hoc and not notarised. On first launch, allow Microphone, Accessibility and Input Monitoring when macOS asks, then download the Parakeet model in Settings.
 
 ## Development
 
 ```bash
-npm run app:dev   # run with live reload
-npm test          # unit tests
+npm run app:dev       # Vite with live reload plus Electron
+npm test              # unit tests (Vitest)
+npm run typecheck     # renderer and main process
+npm run test:native   # builds the Swift helper and runs its self-test (needs Swift)
 ```
+
+## Upgrading from the previous app name
+
+On first launch, Dictate moves the data folder of the app's previous name in `~/Library/Application Support` to `~/Library/Application Support/Dictate`, if the new folder does not exist yet. Quit the old app first. The bundle identifier changed, so macOS treats Dictate as a new app: grant Microphone, Accessibility, Input Monitoring and the other permissions again, and remove the old entries from System Settings. If Claude features stop working, paste your API key again in Settings.
+
+## Uninstall
+
+Quit Dictate from its menu-bar icon, move `~/Applications/Dictate.app` to the Trash, and delete `~/Library/Application Support/Dictate` to remove your notes, settings and models.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Third-party components and models are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

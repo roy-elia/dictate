@@ -1,4 +1,4 @@
-/* The app's data store: one JSON file in the app data folder (~/Library/Application Support/Roy Flow/data.json).
+/* The app's data store: one JSON file in the app data folder (~/Library/Application Support/Dictate/data.json).
    Renderers hold a copy and send top-level key patches; main merges, persists, and fans changes out to the
    other windows. Meetings are mirrored to meetings-mcp.json, which is all the MCP server can read. */
 import { app } from 'electron';

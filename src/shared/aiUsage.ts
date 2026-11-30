@@ -1,6 +1,6 @@
 /* Claude spending: which model each feature uses, what a request cost, and the monthly budget.
    Prices are Anthropic first-party API rates per million tokens (claude-api reference, cached 2026-10-06).
-   Roy Flow sends no cache_control, so cache-write/read prices never apply. */
+   Dictate sends no cache_control, so cache-write/read prices never apply. */
 
 export type AiFeature = 'summaries' | 'transforms' | 'ask' | 'translate' | 'polish' | 'profile' | 'test';
 

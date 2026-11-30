@@ -1,5 +1,5 @@
 {
-  "name": "roy-flow",
+  "name": "dictate",
   "private": true,
   "version": "1.3.0",
   "type": "module",
@@ -11,12 +11,14 @@
     "native": "sh native/build.sh",
     "icons": "sh scripts/make-icons.sh",
     "electron:build": "node scripts/build-electron.mjs",
-    "app:dev": "npm run native && npm run electron:build && concurrently -k -n vite,app \"vite\" \"wait-on tcp:5188 && ROYFLOW_DEV_URL=http://localhost:5188 electron .\"",
-    "app:build": "npm run typecheck && vite build && npm run electron:build && npm run native && electron-builder --mac dir --arm64 && sh scripts/sign.sh",
+    "app:dev": "npm run native && npm run whisper:ensure && npm run electron:build && concurrently -k -n vite,app \"vite\" \"wait-on tcp:5188 && DICTATE_DEV_URL=http://localhost:5188 electron .\"",
+    "app:build": "npm run typecheck && vite build && npm run electron:build && npm run native && npm run whisper:ensure && electron-builder --mac dir --arm64 && sh scripts/sign.sh",
     "app:install": "sh scripts/install.sh",
+    "whisper": "sh scripts/build-whisper.sh",
+    "whisper:ensure": "test -x vendor/whisper/whisper-server || sh scripts/build-whisper.sh",
     "sounds": "node scripts/make-sounds.mjs",
     "test": "vitest run",
-    "test:native": "sh native/build.sh && native/build/RoyFlowHelper --selftest"
+    "test:native": "sh native/build.sh && native/build/DictateHelper --selftest"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
@@ -35,12 +37,13 @@
     "vitest": "^5.1.0",
     "wait-on": "^9.5.1"
   },
-  "description": "Roy Flow: a dictation app UI, as a web app and a macOS desktop app",
+  "description": "On-device voice dictation and meeting notes for macOS (Electron, React, Swift), with local Parakeet and Whisper speech recognition",
   "author": "Roy Elia",
+  "license": "MIT",
   "main": "dist-electron/main.cjs",
   "build": {
-    "appId": "com.royelia.royflow",
-    "productName": "Roy Flow",
+    "appId": "com.royelia.dictate",
+    "productName": "Dictate",
     "copyright": "Copyright \u00a9 2026 Roy Elia",
     "directories": {
       "output": "release",
@@ -53,12 +56,12 @@
     ],
     "extraResources": [
       {
-        "from": "native/build/RoyFlowHelper",
-        "to": "RoyFlowHelper"
+        "from": "native/build/DictateHelper",
+        "to": "DictateHelper"
       },
       {
-        "from": "native/build/RoyFlowParakeet",
-        "to": "RoyFlowParakeet"
+        "from": "native/build/DictateParakeet",
+        "to": "DictateParakeet"
       },
       {
         "from": "vendor/whisper/whisper-server",
@@ -97,12 +100,12 @@
       "gatekeeperAssess": false,
       "darkModeSupport": true,
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Roy Flow listens to your microphone while you dictate.",
-        "NSAudioCaptureUsageDescription": "Roy Flow's Notetaker transcribes the other people on your calls from your Mac's sound.",
-        "NSSpeechRecognitionUsageDescription": "Roy Flow turns your speech into text, on this Mac when supported.",
-        "NSAppleEventsUsageDescription": "Roy Flow pastes dictated text into the app you are using.",
-        "NSCalendarsUsageDescription": "Roy Flow shows your upcoming meetings on the Notetaker page and in the menu bar.",
-        "NSCalendarsFullAccessUsageDescription": "Roy Flow shows your upcoming meetings on the Notetaker page and in the menu bar."
+        "NSMicrophoneUsageDescription": "Dictate listens to your microphone while you dictate.",
+        "NSAudioCaptureUsageDescription": "Dictate's Notetaker transcribes the other people on your calls from your Mac's sound.",
+        "NSSpeechRecognitionUsageDescription": "Dictate turns your speech into text, on this Mac when supported.",
+        "NSAppleEventsUsageDescription": "Dictate pastes dictated text into the app you are using.",
+        "NSCalendarsUsageDescription": "Dictate shows your upcoming meetings on the Notetaker page and in the menu bar.",
+        "NSCalendarsFullAccessUsageDescription": "Dictate shows your upcoming meetings on the Notetaker page and in the menu bar."
       }
     }
   },

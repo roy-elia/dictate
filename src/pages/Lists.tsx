@@ -123,7 +123,7 @@ export function Dictionary() {
             palette="amber"
             title={
               <>
-                Roy Flow spells it the way <em>you</em> do.
+                Dictate spells it the way <em>you</em> do.
               </>
             }
             desc={

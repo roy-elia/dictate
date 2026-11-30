@@ -1,10 +1,10 @@
-/* Local speech-to-text through whisper.cpp's HTTP server (ported from RoyFlow's speech/whisper.js).
+/* Local speech-to-text through whisper.cpp's HTTP server.
    whisper-server is kept running with the model loaded so each dictation only pays inference time; the memory saver
    in main stops it after some idle minutes and a dictation key-down starts it again (≈1.6 s once compiled).
    No Electron imports here, so the client is testable with a mock server. */
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -54,26 +54,6 @@ export async function postInferenceDetailed(
   const j = (await r.json()) as { text?: string; error?: string; language?: string };
   if (j.error) throw new Error(`whisper-server: ${j.error}`);
   return { text: cleanTranscript(j.text ?? ''), language: typeof j.language === 'string' ? j.language : undefined };
-}
-
-/** move the models RoyFlow downloaded (same volume: a rename, no copy) when this app has none yet.
-    Returns the names moved; never throws. */
-export function migrateModels(fromDir: string, toDir: string, model = DEFAULT_MODEL, log: (...a: unknown[]) => void = () => {}): string[] {
-  try {
-    if (existsSync(path.join(toDir, model)) || !existsSync(path.join(fromDir, model))) return [];
-    mkdirSync(toDir, { recursive: true });
-    const moved: string[] = [];
-    for (const name of readdirSync(fromDir)) {
-      if (!name.startsWith('ggml-') || name.endsWith('.part') || existsSync(path.join(toDir, name))) continue;
-      renameSync(path.join(fromDir, name), path.join(toDir, name));
-      moved.push(name);
-    }
-    log('[whisper] moved models', { from: fromDir, to: toDir, moved });
-    return moved;
-  } catch (e) {
-    log('[whisper] could not move models', String(e));
-    return [];
-  }
 }
 
 function freePort(): Promise<number> {

@@ -35,7 +35,7 @@ function ShareRing({ color }: { color: string }) {
       className="share-ring"
       aria-label="Share"
       onClick={() => {
-        navigator.clipboard?.writeText(`My Roy Flow stats: ${stats.words.toLocaleString('en-US')} words dictated at ${stats.wpm} wpm, ${stats.streak} day streak.`);
+        navigator.clipboard?.writeText(`My Dictate stats: ${stats.words.toLocaleString('en-US')} words dictated at ${stats.wpm} wpm, ${stats.streak} day streak.`);
         toast('Share text copied');
       }}
     >
@@ -419,10 +419,10 @@ function VoiceArt() {
   return (
     <svg width="190" height="190" viewBox="0 0 190 190" aria-hidden className="voice-art">
       <rect x="70" y="20" width="100" height="90" rx="10" fill="var(--fathom-950)" transform="rotate(-6 120 65)" />
-      <rect x="92" y="44" width="10" height="44" rx="5" fill="#ff6c4c" />
-      <rect x="110" y="58" width="10" height="30" rx="5" fill="#ffa946" />
+      <rect x="92" y="44" width="10" height="44" rx="5" fill="#e26d50" />
+      <rect x="110" y="58" width="10" height="30" rx="5" fill="#eba947" />
       <rect x="128" y="36" width="10" height="52" rx="5" fill="var(--lumen-400)" />
-      <circle cx="58" cy="78" r="30" fill="#ff6c4c" />
+      <circle cx="58" cy="78" r="30" fill="#e26d50" />
       <path d="M28 180c0-46 22-70 46-70s40 20 40 70z" fill="var(--lumen-400)" stroke="var(--vast-950)" strokeWidth="3" />
       <path d="M92 130c18-10 30-28 34-44" fill="none" stroke="var(--vast-950)" strokeWidth="10" strokeLinecap="round" />
       <path d="M92 130c18-10 30-28 34-44" fill="none" stroke="var(--lumen-400)" strokeWidth="6" strokeLinecap="round" />

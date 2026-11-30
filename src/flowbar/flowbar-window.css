@@ -184,7 +184,7 @@ html.flowbar-window body {
   flex-direction: column;
   border-radius: 18px;
   background: #000;
-  border: 1px solid #30302f;
+  border: 1px solid var(--vast-900);
   color: #fff;
   font-size: 13px;
   line-height: 19px;
@@ -197,7 +197,7 @@ html.flowbar-window body {
   align-items: center;
   gap: 10px;
   padding: 10px 10px 8px 16px;
-  border-bottom: 1px solid #30302f;
+  border-bottom: 1px solid var(--vast-900);
 }
 .fb-changes-head b {
   flex: 1;
@@ -232,7 +232,7 @@ html.flowbar-window body {
   padding: 3px 10px;
   border-radius: 34px;
   background: #000;
-  border: 1px solid #30302f;
+  border: 1px solid var(--vast-900);
   color: #d4d4d1;
   font-size: 12px;
   line-height: 16px;

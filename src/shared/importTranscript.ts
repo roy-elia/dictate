@@ -1,4 +1,4 @@
-/* Import a meeting transcript from another notetaker (Wispr imports from Granola and Otter): WebVTT (.vtt),
+/* Import a meeting transcript from another notetaker (for example Granola or Otter): WebVTT (.vtt),
    SubRip (.srt), Otter's text export ("Name  0:03" then the words), or plain "Name: words" lines. */
 import type { TranscriptSegment } from './types';
 

@@ -70,7 +70,7 @@ export default function SettingsModal() {
             ))}
           </div>
           <div className="set-version">
-            <span>Roy Flow v{__APP_VERSION__}</span>
+            <span>Dictate v{__APP_VERSION__}</span>
             <span className="muted" data-tip="This local build does not update itself">Local build</span>
           </div>
         </aside>
@@ -249,7 +249,7 @@ function ParakeetModel() {
     void native.invoke('parakeet:status').then(setSt);
     return native.on('parakeet:status', (x) => setSt((p) => ({ ...p, ...x })));
   }, []);
-  if (!native) return <Row label="Parakeet model" desc="Available in the Roy Flow desktop app." />;
+  if (!native) return <Row label="Parakeet model" desc="Available in the Dictate desktop app." />;
   if (!st) return null;
   const download = async () => {
     const r = await native!.invoke('parakeet:download');
@@ -291,7 +291,7 @@ function WhisperModel() {
     void native.invoke('whisper:status').then(setSt);
     return native.on('whisper:status', setSt);
   }, []);
-  if (!native) return <Row label="Whisper model" desc="Available in the Roy Flow desktop app." />;
+  if (!native) return <Row label="Whisper model" desc="Available in the Dictate desktop app." />;
   if (!st) return null;
   const download = async () => {
     setBusy(true);
@@ -431,7 +431,7 @@ function System() {
           <Row label="Flow Bar position" desc="Where the Flow Bar sits on screen. You can also right-click the bar to move it.">
             <Select k="flowBarDock" options={['Bottom', 'Top', 'Left', 'Right']} width={165} />
           </Row>
-          <Toggle k="showInDock" label="Show app in dock" desc="When off, Roy Flow lives in the menu bar while its windows are closed" />
+          <Toggle k="showInDock" label="Show app in dock" desc="When off, Dictate lives in the menu bar while its windows are closed" />
         </Card>
       </Section>
       <Section title="Sound">
@@ -446,11 +446,11 @@ function System() {
       </Section>
       <Section title="Notifications">
         <Card>
-          <Toggle k="suggestions" label="Suggestions" desc="Tips for getting set up and getting more out of Roy Flow." />
+          <Toggle k="suggestions" label="Suggestions" desc="Tips for getting set up and getting more out of Dictate." />
           <Toggle k="announcements" label="Announcements" desc="New features after an update" />
           <Toggle k="milestones" label="Milestones" desc="Word-count milestones and streaks" />
           {native && (
-            <Row label="Test notifications" desc="macOS asks once whether Roy Flow may show notifications">
+            <Row label="Test notifications" desc="macOS asks once whether Dictate may show notifications">
               <button className="btn btn-secondary set-btn" onClick={() => native!.invoke('notify:test')}>
                 Send test
               </button>
@@ -470,11 +470,11 @@ function System() {
       <Section title="Extras">
         <Card>
           <Toggle k="autoAddDictionary" label="Auto-add to dictionary" desc="When you correct a word in a transcript on Home, the correction is added to your dictionary" />
-          <Toggle k="autoLearn" label="Learn from my edits" desc="When you fix a name or term right after dictating it into an app, Roy Flow adds the corrected spelling to your dictionary. Password fields are never read." />
+          <Toggle k="autoLearn" label="Learn from my edits" desc="When you fix a name or term right after dictating it into an app, Dictate adds the corrected spelling to your dictionary. Password fields are never read." />
           <Toggle k="offerNewMic" label="Offer to switch to a new microphone" desc="When a microphone is plugged in or connects, the Flow Bar offers to use it" />
-          <Toggle k="creatorMode" label="Creator mode" desc='Show "Dictating with Roy Flow" on the Flow Bar while you dictate' />
+          <Toggle k="creatorMode" label="Creator mode" desc='Show "Dictating with Dictate" on the Flow Bar while you dictate' />
           <Toggle k="stackedMessages" label="Stacked messages (experimental)" desc="In chat apps, each sentence of a dictation is sent as its own message" />
-          <Toggle k="emailSignature" label="Email signature" desc='Add "Spoken with Roy Flow" under emails you dictate' />
+          <Toggle k="emailSignature" label="Email signature" desc='Add "Spoken with Dictate" under emails you dictate' />
           <Row
             label="Smart Formatting"
             desc={
@@ -497,7 +497,7 @@ function System() {
       </Section>
       <Section title="Data">
         <Card>
-          <Row label="Reset app" desc="Deletes all Roy Flow data on this Mac (history, notes, dictionary, settings, API key), then restarts.">
+          <Row label="Reset app" desc="Deletes all Dictate data on this Mac (history, notes, dictionary, settings, API key), then restarts.">
             <button className="btn btn-secondary set-btn" onClick={() => setReset(true)}>
               Reset &amp; restart
             </button>
@@ -507,7 +507,7 @@ function System() {
       {reset && (
         <Confirm
           title="Reset and restart?"
-          subtitle="Everything Roy Flow stored on this Mac is deleted, including your Anthropic API key. This cannot be undone."
+          subtitle="Everything Dictate stored on this Mac is deleted, including your Anthropic API key. This cannot be undone."
           confirm="Reset & restart"
           onClose={() => setReset(false)}
           onConfirm={() => {
@@ -600,7 +600,7 @@ function Vibe() {
           label="Code-aware dictation"
           desc={
             <>
-              In code editors and terminals (VS Code, Cursor, Xcode, Zed, Windsurf, JetBrains, Terminal, iTerm, Warp) Roy Flow keeps your words literal: fillers are removed, but nothing is capitalised and no full stop is added, so names like{' '}
+              In code editors and terminals (VS Code, Cursor, Xcode, Zed, Windsurf, JetBrains, Terminal, iTerm, Warp) Dictate keeps your words literal: fillers are removed, but nothing is capitalised and no full stop is added, so names like{' '}
               <code className="code-chip">index.tsx</code> or <code className="code-chip">userId</code> paste as spoken. Your Style choice is not applied there.
             </>
           }
@@ -641,12 +641,12 @@ function Connectors() {
       setState((st) => ({ checklist: { ...st.checklist, calendar: true } }));
       toast(`${name} connected · ${c.events.length} event${c.events.length === 1 ? '' : 's'} this week`);
     } else {
-      toast('Allow Roy Flow to access your calendars in System Settings › Privacy & Security › Calendars', { tone: 'error' });
+      toast('Allow Dictate to access your calendars in System Settings › Privacy & Security › Calendars', { tone: 'error' });
       native.invoke('access:open', { pane: 'calendar' });
     }
   };
   return (
-    <Page title="Connectors" desc="Connecting your apps helps Roy Flow give you accurate reminders, summaries, and briefs">
+    <Page title="Connectors" desc="Connecting your apps helps Dictate give you accurate reminders, summaries, and briefs">
       {CAL.map((c) => (
         <div className="conn-card" key={c.k}>
           <div className="set-text">
@@ -734,7 +734,7 @@ function Mcp() {
   if (!native)
     return (
       <Page title="MCP" desc="Sync Notetaker with your favourite AI apps.">
-        <p className="muted">The MCP server runs inside the Roy Flow desktop app.</p>
+        <p className="muted">The MCP server runs inside the Dictate desktop app.</p>
       </Page>
     );
   return (
@@ -746,7 +746,7 @@ function Mcp() {
             Claude Desktop
           </div>
           <div className="set-row-desc">
-            {info?.added ? 'Added. Restart Claude Desktop, then ask it about your meetings.' : info?.claudeInstalled === false ? 'Claude Desktop does not seem to be installed.' : 'Adds Roy Flow to Claude Desktop\'s MCP config after you confirm.'}
+            {info?.added ? 'Added. Restart Claude Desktop, then ask it about your meetings.' : info?.claudeInstalled === false ? 'Claude Desktop does not seem to be installed.' : 'Adds Dictate to Claude Desktop\'s MCP config after you confirm.'}
           </div>
         </div>
         <button
@@ -785,9 +785,9 @@ function Mcp() {
         All other apps:
       </h3>
       <div className="conn-card mcp-steps">
-        <span className="set-label">Local command (stdio), works while Roy Flow is closed</span>
+        <span className="set-label">Local command (stdio), works while Dictate is closed</span>
         <CopyField value={info?.command ?? ''} label="Command" />
-        <span className="set-label">Local URL (Streamable HTTP), works while Roy Flow is running</span>
+        <span className="set-label">Local URL (Streamable HTTP), works while Dictate is running</span>
         <CopyField value={info?.url ?? ''} label="URL" />
         <span className="small muted">The URL contains a private token. Only share it with apps on this Mac. Tools: list_meetings, get_meeting, search_meetings.</span>
       </div>
@@ -808,7 +808,7 @@ function AiKey() {
   if (!native)
     return (
       <Card>
-        <Row label="Claude" desc="Claude features run in the Roy Flow desktop app." />
+        <Row label="Claude" desc="Claude features run in the Dictate desktop app." />
       </Card>
     );
   const test = async () => {
@@ -996,7 +996,7 @@ function Account() {
   const [last, setLast] = useState(user.lastName);
   const [email, setEmail] = useState(user.email);
   return (
-    <Page title="Account" desc="Roy Flow runs locally: there is no online account. Your name is only used on this Mac.">
+    <Page title="Account" desc="Dictate runs locally: there is no online account. Your name is only used on this Mac.">
       <Card>
         <Row label="Profile picture" desc="Your initials">
           <span className="avatar-lg">{((first[0] ?? '') + (last[0] ?? '')).toUpperCase() || '·'}</span>
@@ -1053,7 +1053,7 @@ function Billing() {
       <div className="plan-current">
         <div>
           <div className="set-label">Local plan — all features included</div>
-          <div className="set-row-desc">Roy Flow has no subscription. Claude features use your own Anthropic API key and are billed by Anthropic to that key.</div>
+          <div className="set-row-desc">Dictate has no subscription. Claude features use your own Anthropic API key and are billed by Anthropic to that key.</div>
         </div>
         <button className="btn btn-secondary set-btn" onClick={() => openSettings('account')}>
           API key
@@ -1087,7 +1087,7 @@ function Privacy() {
         </Row>
       </Card>
       <Card>
-        <Row label="Export all data" desc="Save everything Roy Flow stores (history, notes, meetings, dictionary, settings) as JSON. Your API key is not included.">
+        <Row label="Export all data" desc="Save everything Dictate stores (history, notes, meetings, dictionary, settings) as JSON. Your API key is not included.">
           <button
             className="btn btn-secondary set-btn"
             onClick={async () => {
@@ -1097,8 +1097,8 @@ function Privacy() {
                 return;
               }
               const a = document.createElement('a');
-              a.href = URL.createObjectURL(new Blob([localStorage.getItem('roy-flow-state-v1') ?? '{}'], { type: 'application/json' }));
-              a.download = 'roy-flow-data.json';
+              a.href = URL.createObjectURL(new Blob([localStorage.getItem('dictate-state-v1') ?? '{}'], { type: 'application/json' }));
+              a.download = 'dictate-data.json';
               a.click();
             }}
           >

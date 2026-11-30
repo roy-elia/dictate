@@ -1,4 +1,4 @@
-/* Tray (menu-bar) menu and macOS application menu, adapted from analysis/wispr-flow/UI_MENUBAR.md §2, §3 and §6. */
+/* Tray (menu-bar) menu and macOS application menu. */
 import { Menu, type MenuItemConstructorOptions } from 'electron';
 import { DEFAULT_MIC, LANGUAGES, type CalEvent, type NavRequest } from '../src/shared/ipc';
 
@@ -32,7 +32,7 @@ export interface MenuContext {
   showTimings(): void;
   setSetting(key: string, value: string | boolean): void;
   quit(): void;
-  /** close Roy Flow's windows; the capsule and shortcuts keep running */
+  /** close Dictate's windows; the capsule and shortcuts keep running */
   closeWindows(): void;
 }
 
@@ -97,7 +97,7 @@ export function buildTrayMenu(c: MenuContext): Menu {
     { label: c.meetingActive ? 'Stop Notetaker' : 'Start Notetaker', ...accel(c.acc.notetaker), click: c.toggleMeeting },
     { label: 'Start dictation', ...accel(c.acc.handsfree), click: c.toggleDictation },
     { label: 'Open Scratchpad', ...accel(c.acc.scratchpad), click: c.openScratchpad },
-    { label: 'Open Roy Flow', ...accel(c.acc.openApp), click: () => c.openHub({ page: 'home' }) },
+    { label: 'Open Dictate', ...accel(c.acc.openApp), click: () => c.openHub({ page: 'home' }) },
     { type: 'separator' },
 
     { label: 'Paste last transcript', ...accel(c.acc.pasteLast), enabled: hasLast, click: c.pasteLast },
@@ -110,7 +110,7 @@ export function buildTrayMenu(c: MenuContext): Menu {
     { type: 'separator' },
     { label: 'Help and feedback…', click: () => c.openHub({ modal: 'help' }) },
     { type: 'separator' },
-    { label: 'Quit Roy Flow', click: c.quit },
+    { label: 'Quit Dictate', click: c.quit },
   ];
   return Menu.buildFromTemplate(t);
 }
@@ -119,18 +119,18 @@ export function buildAppMenu(c: MenuContext): Menu {
   const hasLast = !!c.snap.lastTranscript.trim();
   const t: MenuItemConstructorOptions[] = [
     {
-      label: 'Roy Flow',
+      label: 'Dictate',
       submenu: [
-        { role: 'about', label: 'About Roy Flow' },
+        { role: 'about', label: 'About Dictate' },
         { label: `Version ${c.version} (local build)`, enabled: false },
         { type: 'separator' },
         { label: 'Settings', accelerator: 'Command+,', click: () => c.openHub({ settings: 'general' }) },
         { type: 'separator' },
-        { role: 'hide', label: 'Hide Roy Flow' },
+        { role: 'hide', label: 'Hide Dictate' },
         { role: 'hideOthers' },
         { role: 'unhide' },
         { type: 'separator' },
-        { label: 'Quit Roy Flow', accelerator: 'Command+Q', click: c.closeWindows },
+        { label: 'Quit Dictate', accelerator: 'Command+Q', click: c.closeWindows },
       ],
     },
     {

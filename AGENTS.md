@@ -1,17 +1,17 @@
 <!-- ai-standard: v2026-11-23 (roy-elia/ai-standards) -->
-# roy-flow: working rules for coding agents
+# dictate: working rules for coding agents
 
 ## 1. What this repo is
-Roy Flow: voice dictation and meeting notes for macOS (Apple silicon) that run on the user's Mac. Electron + React + TypeScript app with a Swift native helper and a Parakeet speech engine, Whisper as fallback. Optional cleanup with the user's own Anthropic key. Details in `README.md`.
+Dictate: voice dictation and meeting notes for macOS (Apple silicon) that run on the user's Mac. Electron + React + TypeScript app with a Swift native helper and a Parakeet speech engine, Whisper as fallback. Optional cleanup with the user's own Anthropic key. Details in `README.md`.
 - Type: code project (public repository)
 - Owner of this file, skills and structure: roy-elia
 - Integration branch: `main` (never commit to it directly; branch, then pull request)
-- Systems of record: tickets GitHub Issues on this repo (none found in the repo); long-form docs `README.md` and `docs/qa-1-2.md`; designs none recorded; research: the Wispr Flow analysis that `docs/qa-1-2.md` and code comments cite lives in the roy-elia/ghidra-mcp repository (`analysis/wispr-flow/`)
+- Systems of record: tickets GitHub Issues on this repo (none found in the repo); long-form docs `README.md`; designs none recorded; research none recorded
 
 ## 2. Resolve context before acting
 1. Identify the decision or scope of the request.
 2. Load the shared context for it from the routing table below.
-3. If a handoff exists, read `state/roy-flow/HANDOFF.md` first (created on first use).
+3. If a handoff exists, read `state/dictate/HANDOFF.md` first (created on first use).
 4. Read summaries and indexes first. Open raw files only to settle a specific question.
 5. If something needed is missing, say so and ask. Do not guess.
 
@@ -20,16 +20,16 @@ Roy Flow: voice dictation and meeting notes for macOS (Apple silicon) that run o
 |---|---|---|
 | Where files go, sources of truth | `docs/INDEX.md` | Placing or finding any file |
 | Install, requirements, first launch, dev commands | `README.md` | Building or running the app |
-| Control-by-control QA checklist for release 1.2 | `docs/qa-1-2.md` | Changing UI behaviour or auditing what works |
 | Bundled font licences | `FONTS-LICENSE.txt` | Adding or changing fonts |
+| Licence and third-party notices | `LICENSE`, `THIRD_PARTY_NOTICES.md` | Adding a dependency, model or bundled asset |
 
 ## 4. Task-to-context routing
 | Request type | Read first | Load if needed |
 |---|---|---|
-| UI page or component change | `src/pages` | `src/components`, `docs/qa-1-2.md` |
+| UI page or component change | `src/pages` | `src/components` |
 | Shared logic (state, hotkeys, text pipeline, summaries) | `src/shared` | the matching file in `tests` |
 | Main-process behaviour (windows, IPC, AI, speech, MCP) | `electron` | `src/shared/ipc.ts` |
-| Native helper (shortcuts, permissions, calendar) | `native/RoyFlowHelper.swift` | `native/build.sh`, `scripts/sign.sh` |
+| Native helper (shortcuts, permissions, calendar) | `native/DictateHelper.swift` | `native/build.sh`, `scripts/sign.sh` |
 | Parakeet speech engine | `native/parakeet` | `electron/parakeet.ts` |
 | Whisper fallback | `electron/whisper.ts` | `scripts/build-whisper.sh` |
 | Local MCP endpoint for meeting notes | `electron/mcpServer.ts` | `electron/mcpTools.ts`, `electron/mcp-stdio.ts` |
@@ -75,7 +75,7 @@ No agent skills in this repo (`.claude/` holds settings and a secret-guard hook)
 - Names: lowercase with hyphens for docs and scripts. Dated records start with `YYYY-MM-DD`.
 - Every tracked Markdown file under `docs/` has front matter (`owner`, `status`, `last_updated`, `source_of_truth`).
 - Update files in place. Do not delete a file others route to: mark it `status: superseded` and point to the replacement.
-- Persistent state writes happen in the main process (`applyMutation` in `src/shared/state.ts`); renderers do not write history directly (from `docs/qa-1-2.md`).
+- Persistent state writes happen in the main process (`applyMutation` in `src/shared/state.ts`); renderers do not write history directly.
 - Session discipline: one task per session; compact on purpose at phase boundaries; write the handoff (created on first use) before ending a long session.
 
 ## 11. More detail
@@ -83,6 +83,4 @@ No agent skills in this repo (`.claude/` holds settings and a secret-guard hook)
 - Standard this repo follows: roy-elia/ai-standards `standard.md` (read when changing structure).
 
 ## Owner questions
-- `docs/qa-1-2.md` cites Wispr Flow analysis files that are not in this repository (they live in the ghidra-mcp repository). Keep the references, or link them?
 - Ticket tracker, wiki, design and research tools: none found; which apply, if any?
-- No license file found; is the public repository meant to carry one?

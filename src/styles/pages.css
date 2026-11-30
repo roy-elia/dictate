@@ -1,4 +1,4 @@
-/* Roy Flow: page-level styles */
+/* Dictate: page-level styles */
 .row-gap {
   display: flex;
   align-items: center;
@@ -108,8 +108,8 @@ mark {
     linear-gradient(100deg, #2f4a55, #1c1a18 55%, #4f5c4a);
 }
 .pal-paper {
-  background: radial-gradient(60% 120% at 20% 0%, #4d4a42 0%, transparent 70%), radial-gradient(50% 100% at 90% 100%, #1a5c5c 0%, transparent 70%),
-    linear-gradient(110deg, #2a2a29, #343432 50%, #24413f);
+  background: radial-gradient(60% 120% at 20% 0%, var(--sand-950) 0%, transparent 70%), radial-gradient(50% 100% at 90% 100%, var(--fathom-900) 0%, transparent 70%),
+    linear-gradient(110deg, var(--vast-910), var(--vast-875) 50%, #24413f);
 }
 
 .coach {
@@ -1273,8 +1273,8 @@ mark {
   width: 256px;
   height: 120px;
   border-radius: 10px;
-  background: #fcfcfb;
-  color: #1a1a1a;
+  background: var(--sand-50);
+  color: var(--vast-950);
   font-size: 9px;
   line-height: 13px;
   box-shadow: var(--shadow-lg);
@@ -1745,7 +1745,7 @@ mark {
   flex-direction: column;
   justify-content: space-between;
   color: var(--lumen-text);
-  background: radial-gradient(60% 90% at 80% 20%, var(--chord-500), transparent 70%), linear-gradient(135deg, var(--fathom-950), #1a1a1a);
+  background: radial-gradient(60% 90% at 80% 20%, var(--chord-500), transparent 70%), linear-gradient(135deg, var(--fathom-950), var(--vast-950));
   box-shadow: 0 4px 24px rgb(0 0 0 / 0.22);
 }
 
@@ -2032,7 +2032,7 @@ mark {
   }
 }
 
-/* ------------------------------------------------------------------ meeting note (Wispr Notetaker 1.6 layout) */
+/* ------------------------------------------------------------------ meeting note */
 .icon-btn.xs {
   width: 26px;
   height: 26px;

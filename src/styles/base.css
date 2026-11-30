@@ -1,4 +1,4 @@
-/* Roy Flow: base, shell and shared controls. Numbers follow analysis/wispr-flow/UI_PAGES.md §0. */
+/* Dictate: base, shell and shared controls. */
 @font-face {
   font-family: 'Figtree';
   src: url('/fonts/Figtree-VariableFont_wght.ttf') format('truetype');
@@ -34,7 +34,7 @@
   --mono: 'Google Sans Code', ui-monospace, monospace;
   --ease: cubic-bezier(0.05, 0.6, 0.4, 0.95);
   --sidebar-bg: var(--background-tertiary);
-  --lumen-text: #ffffeb;
+  --lumen-text: var(--sand-50);
 }
 [data-theme='dark'] {
   --muted-hover: var(--vast-900);
@@ -741,7 +741,7 @@ h4 {
   flex-direction: column;
   gap: 12px;
   color: var(--lumen-text);
-  background: #1a1a1a;
+  background: var(--vast-950);
   flex-shrink: 0;
 }
 .hero-bg {
@@ -793,7 +793,7 @@ h4 {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgb(26 26 26 / 0.3);
+  background: rgb(14 17 28 / 0.3);
   z-index: 800;
   display: grid;
   place-items: center;
@@ -817,7 +817,7 @@ h4 {
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   padding: 24px;
-  /* Wispr's modal: 24 px corners and a softer two-layer shadow */
+  /* modal: 24 px corners and a softer two-layer shadow */
   border-radius: 24px;
   border: 1px solid var(--border);
   background: var(--popover);
@@ -870,7 +870,7 @@ h4 {
   outline-offset: -1px;
   background: var(--card);
 }
-/* Wispr's one-line inputs are 36 px high */
+/* one-line inputs are 36 px high */
 input.field {
   height: 36px;
   padding: 0 12px;
@@ -1057,7 +1057,7 @@ textarea.field {
   flex: 1;
 }
 
-/* Wispr: cards ease their hover changes over 0.16 s */
+/* cards ease their hover changes over 0.16 s */
 .stats-card,
 .style-card,
 .tf-card {

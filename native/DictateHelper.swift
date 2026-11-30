@@ -1,4 +1,4 @@
-// RoyFlowHelper: the small native helper the Roy Flow main process spawns.
+// DictateHelper: the small native helper the Dictate main process spawns.
 // Speaks line-delimited JSON on stdin/stdout.
 //
 // in : {"cmd":"start","locale":"en-US","device":"<input name>","mode":"dictation"|"meeting","record":"/path.wav","engine":"apple"|"whisper"}
@@ -45,7 +45,7 @@ import Speech
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let selfTestMode = CommandLine.arguments.contains("--selftest")
-let outQueue = DispatchQueue(label: "royflow.helper.out")
+let outQueue = DispatchQueue(label: "dictate.helper.out")
 
 /// --selftest captures messages here instead of writing them to stdout
 var emitSink: (([String: Any]) -> Void)?
@@ -61,7 +61,7 @@ func emit(_ obj: [String: Any]) {
 func emitError(_ code: String, _ message: String) { emit(["type": "error", "code": code, "message": message]) }
 
 /// marks events this helper posts so its own event tap ignores them
-let syntheticMarker: Int64 = 0x524F_5946 // "ROYF"
+let syntheticMarker: Int64 = 0x4449_4354 // "DICT"
 
 // MARK: - CoreAudio devices
 
@@ -86,7 +86,7 @@ func inputDevices() -> [(id: AudioDeviceID, name: String)] {
         var name: Unmanaged<CFString>?
         var nameSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
         guard AudioObjectGetPropertyData(id, &nameAddr, 0, nil, &nameSize, &name) == noErr, let n = name?.takeRetainedValue() else { continue }
-        if (n as String) == "Roy Flow meeting tap" { continue } // Notetaker's own system-audio tap, not a microphone
+        if (n as String) == "Dictate meeting tap" { continue } // Notetaker's own system-audio tap, not a microphone
         out.append((id, n as String))
     }
     return out
@@ -162,7 +162,7 @@ final class OutputMute {
 // MARK: - When is a stopped dictation final? (pure, covered by --selftest)
 
 /// key-up -> text timing. SFSpeech's on-device isFinal often lags endAudio by 1-3 s; the last partial is already
-/// punctuated (addsPunctuation), so after a short grace period it is used instead, like Wispr's fast paste.
+/// punctuated (addsPunctuation), so after a short grace period it is used instead, which keeps the paste fast.
 enum FinalPolicy {
     static let tail = 0.15 // keep capturing after key-up so the last word is not clipped
     static let grace = 0.25 // after endAudio: wait this long for isFinal, then take the latest partial
@@ -334,7 +334,7 @@ final class SystemAudioTap {
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
-    private let queue = DispatchQueue(label: "royflow.systemtap", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "dictate.systemtap", qos: .userInitiated)
     private(set) var format: AVAudioFormat?
 
     private static func get<T>(_ obj: AudioObjectID, _ sel: AudioObjectPropertySelector, _ value: inout T, qualifier: UnsafeRawPointer? = nil, qualifierSize: UInt32 = 0) -> OSStatus {
@@ -355,7 +355,7 @@ final class SystemAudioTap {
         _ = Self.get(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyTranslatePIDToProcessObject, &me, qualifier: &pid, qualifierSize: UInt32(MemoryLayout<pid_t>.size))
         let desc = CATapDescription(stereoGlobalTapButExcludeProcesses: me == kAudioObjectUnknown ? [] : [me])
         desc.uuid = UUID()
-        desc.name = "Roy Flow meeting audio"
+        desc.name = "Dictate meeting audio"
         desc.isPrivate = true
         desc.muteBehavior = .unmuted
         var err = AudioHardwareCreateProcessTap(desc, &tapID)
@@ -366,7 +366,7 @@ final class SystemAudioTap {
         format = fmt
         let onBuffer = prepare(fmt)
         let agg: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "Roy Flow meeting tap",
+            kAudioAggregateDeviceNameKey: "Dictate meeting tap",
             kAudioAggregateDeviceUIDKey: UUID().uuidString,
             kAudioAggregateDeviceMainSubDeviceKey: outputUID,
             kAudioAggregateDeviceIsPrivateKey: true,
@@ -481,7 +481,7 @@ final class Dictation {
                     }
                 }
             default:
-                emitError("speech-denied", "Speech recognition is not allowed. Enable Roy Flow in System Settings > Privacy & Security > Speech Recognition.")
+                emitError("speech-denied", "Speech recognition is not allowed. Enable Dictate in System Settings > Privacy & Security > Speech Recognition.")
                 done(false)
             }
         }
@@ -495,7 +495,7 @@ final class Dictation {
                 }
             }
         default:
-            emitError("mic-denied", "Microphone access is not allowed. Enable Roy Flow in System Settings > Privacy & Security > Microphone.")
+            emitError("mic-denied", "Microphone access is not allowed. Enable Dictate in System Settings > Privacy & Security > Microphone.")
             done(false)
         }
     }
@@ -1121,7 +1121,7 @@ final class Hotkeys {
 
 let hotkeys = Hotkeys()
 
-// MARK: - Self test (RoyFlowHelper --selftest): feeds synthetic events through the matcher
+// MARK: - Self test (DictateHelper --selftest): feeds synthetic events through the matcher
 
 final class FakeKeys: KeyStateSource {
     var keys: Set<CGKeyCode> = []
@@ -1282,7 +1282,7 @@ func runSelfTest() -> Int32 {
 }
 
 
-// MARK: - Latency test (RoyFlowHelper --file <audio> [--locale en-US]): test-only, never used by the app
+// MARK: - Latency test (DictateHelper --file <audio> [--locale en-US]): test-only, never used by the app
 // Streams an audio file through the same recognizer setup in real time, then runs the stop path and reports
 // endAudio -> text timings for the fast policy (tail + grace/partial) and for the old one (wait for isFinal, 3 s cap).
 func runFileLatency(path: String, locale: String) -> Int32 {
