@@ -1,37 +1,14 @@
 /* Dictate: base, shell and shared controls. */
-@font-face {
-  font-family: 'Figtree';
-  src: url('/fonts/Figtree-VariableFont_wght.ttf') format('truetype');
-  font-weight: 300 900;
-  font-style: normal;
-}
-@font-face {
-  font-family: 'Figtree';
-  src: url('/fonts/Figtree-Italic-VariableFont_wght.ttf') format('truetype');
-  font-weight: 300 900;
-  font-style: italic;
-}
-@font-face {
-  font-family: 'EBGaramond';
-  src: url('/fonts/EBGaramond-VariableFont_wght.ttf') format('truetype');
-  font-weight: 400 800;
-  font-style: normal;
-}
-@font-face {
-  font-family: 'EBGaramond';
-  src: url('/fonts/EBGaramond-Italic-VariableFont_wght.ttf') format('truetype');
-  font-weight: 400 800;
-  font-style: italic;
-}
-@font-face {
-  font-family: 'Google Sans Code';
-  src: url('/fonts/GoogleSansCode-VariableFont_wght.ttf') format('truetype');
-  font-weight: 300 800;
-}
+/* fonts: Inter (UI), Newsreader (display headings), JetBrains Mono (code and key caps), from @fontsource-variable */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/inter/wght-italic.css';
+@import '@fontsource-variable/newsreader/wght.css';
+@import '@fontsource-variable/newsreader/wght-italic.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
 
 :root {
-  --serif: 'EBGaramond', Georgia, serif;
-  --mono: 'Google Sans Code', ui-monospace, monospace;
+  --serif: 'Newsreader Variable', Georgia, serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   --ease: cubic-bezier(0.05, 0.6, 0.4, 0.95);
   --sidebar-bg: var(--background-tertiary);
   --lumen-text: var(--sand-50);
@@ -50,7 +27,7 @@ body,
   margin: 0;
 }
 html {
-  font-family: Figtree, system-ui, sans-serif;
+  font-family: 'Inter Variable', system-ui, sans-serif;
   font-feature-settings: 'salt' on;
   -webkit-font-smoothing: antialiased;
   color: var(--foreground);

@@ -1,11 +1,6 @@
 /* Flow Bar panel window: fully transparent page, pill docked to the window edge that faces the screen edge.
    This page loads only tokens.css + flowbar.css + this file (not the hub's base/pages CSS), so the reset it needs is here. */
-@font-face {
-  font-family: 'Figtree';
-  src: url('/fonts/Figtree-VariableFont_wght.ttf') format('truetype');
-  font-weight: 300 900;
-  font-style: normal;
-}
+@import '@fontsource-variable/inter/wght.css';
 :root {
   --ease: cubic-bezier(0.05, 0.6, 0.4, 0.95);
 }
@@ -19,7 +14,7 @@ body,
   margin: 0;
 }
 html.flowbar-window {
-  font-family: Figtree, system-ui, sans-serif;
+  font-family: 'Inter Variable', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   font-size: 14px;
   line-height: 20px;
