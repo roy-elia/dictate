@@ -1,3 +1,5 @@
+![CI](https://github.com/roy-elia/dictate/actions/workflows/ci.yml/badge.svg)
+
 # Dictate
 
 On-device voice dictation and meeting notes for macOS: hold a key, speak, and the text is pasted into the app you are using.
