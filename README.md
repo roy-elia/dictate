@@ -4,7 +4,13 @@ On-device voice dictation and meeting notes for macOS: hold a key, speak, and th
 
 ## Screenshots
 
-<!-- TODO: add screenshots of the hub window, the Flow Bar while dictating and a Notetaker meeting note. -->
+Rendered from the app's own UI with its built-in sample data.
+
+![Home: dictation history and stats](docs/screenshots/home.png)
+
+![A Notetaker meeting note with its summary](docs/screenshots/meeting-note.png)
+
+![The Dictate pill: ready, listening hands-free, and working](docs/screenshots/pill.png)
 
 ## Features
 
