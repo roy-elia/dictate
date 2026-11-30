@@ -68,7 +68,7 @@ export default function Transforms() {
               <button className="btn btn-lumen" onClick={() => setTryIt(true)}>
                 Try it out
               </button>
-              <button className="btn" style={{ color: 'var(--lumen-text)' }} onClick={() => toast('Select text in any app, then press a Transform shortcut. With nothing selected, it rewrites your last dictation.')}>
+              <button className="btn" style={{ color: 'var(--on-dark)' }} onClick={() => toast('Select text in any app, then press a Transform shortcut. With nothing selected, it rewrites your last dictation.')}>
                 How it works
               </button>
             </>

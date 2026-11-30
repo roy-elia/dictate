@@ -42,11 +42,11 @@
   height: 30px;
   border-radius: 22.5px;
   background: #000;
-  border: 1px solid var(--vast-900);
+  border: 1px solid var(--ink-900);
   color: #fff;
   overflow: hidden;
   /* every change eases over 0.1 s; collapsing back to the resting line takes 0.3 s */
-  transition: all 0.1s cubic-bezier(0.05, 0.6, 0.4, 0.95);
+  transition: all 0.1s var(--ease-out);
 }
 .fb-pill.resting {
   transition-duration: 0.3s;
@@ -60,8 +60,8 @@
   width: 50px;
 }
 .fb-pill.ready:hover {
-  background: var(--vast-900);
-  border-color: var(--sand-700);
+  background: var(--ink-900);
+  border-color: var(--stone-700);
 }
 .fb-pill.recording {
   width: 73px;
@@ -90,14 +90,14 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--sand-950);
-  color: var(--sand-50);
+  background: var(--stone-950);
+  color: var(--stone-50);
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
 .fb-round:hover {
-  background: var(--sand-700);
+  background: var(--stone-700);
 }
 .fb-wave {
   /* waveform: 10 bars, 2 px wide and 2 px apart, scaled by the smoothed mic level (--audio-scale) */
@@ -177,27 +177,27 @@
   display: flex;
   gap: 2px;
   padding-left: 2px;
-  animation: pop-in 0.1s var(--ease);
+  animation: pop-in 0.1s var(--ease-out);
 }
 .fb-disc {
   width: 30px;
   height: 30px;
   border-radius: 999px;
   background: #000;
-  border: 1.5px solid var(--vast-900);
+  border: 1.5px solid var(--ink-900);
   color: #fff;
   display: grid;
   place-items: center;
 }
 .fb-disc:hover {
-  background: var(--vast-900);
-  border-color: var(--sand-700);
+  background: var(--ink-900);
+  border-color: var(--stone-700);
 }
 .fb-tip {
   padding: 6px 14px;
   border-radius: 34px;
   background: #000;
-  border: 1px solid var(--vast-900);
+  border: 1px solid var(--ink-900);
   color: #fff;
   white-space: nowrap;
   animation: fade-in 0.12s;
@@ -212,11 +212,11 @@
   background: #000;
   color: #fff;
   box-shadow: var(--shadow-lg);
-  animation: morph 0.42s var(--spring-easing);
+  animation: morph 0.42s var(--ease-spring);
 }
 .fb-note button {
   font-weight: 600;
-  color: var(--signal-500);
+  color: var(--info-500);
   white-space: nowrap;
 }
 @keyframes morph {

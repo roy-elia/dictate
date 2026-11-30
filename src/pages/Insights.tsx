@@ -11,7 +11,7 @@ export default function Insights() {
     <PageFrame
       title="Insights"
       maxWidth={1046}
-      cta={<ShareRing color={tab === 'usage' ? 'var(--fathom)' : 'var(--chord-600)'} />}
+      cta={<ShareRing color={tab === 'usage' ? 'var(--fathom)' : 'var(--violet-600)'} />}
       tabs={
         <Tabs
           tabs={[
@@ -59,11 +59,11 @@ function Gauge({ pct }: { pct: number }) {
   const len = Math.PI * r;
   return (
     <svg width="156" height="86" viewBox="0 0 156 86" className="gauge">
-      <path d={`M14 78 A${r} ${r} 0 0 1 142 78`} fill="none" stroke="var(--sand-600)" strokeWidth="16" strokeLinecap="round" />
+      <path d={`M14 78 A${r} ${r} 0 0 1 142 78`} fill="none" stroke="var(--stone-600)" strokeWidth="16" strokeLinecap="round" />
       <path
         d={`M14 78 A${r} ${r} 0 0 1 142 78`}
         fill="none"
-        stroke="var(--fathom-900)"
+        stroke="var(--teal-900)"
         strokeWidth="16"
         strokeLinecap="round"
         strokeDasharray={`${len * pct} ${len}`}
@@ -418,14 +418,14 @@ function Voice() {
 function VoiceArt() {
   return (
     <svg width="190" height="190" viewBox="0 0 190 190" aria-hidden className="voice-art">
-      <rect x="70" y="20" width="100" height="90" rx="10" fill="var(--fathom-950)" transform="rotate(-6 120 65)" />
+      <rect x="70" y="20" width="100" height="90" rx="10" fill="var(--teal-950)" transform="rotate(-6 120 65)" />
       <rect x="92" y="44" width="10" height="44" rx="5" fill="#e26d50" />
       <rect x="110" y="58" width="10" height="30" rx="5" fill="#eba947" />
-      <rect x="128" y="36" width="10" height="52" rx="5" fill="var(--lumen-400)" />
+      <rect x="128" y="36" width="10" height="52" rx="5" fill="var(--lime-400)" />
       <circle cx="58" cy="78" r="30" fill="#e26d50" />
-      <path d="M28 180c0-46 22-70 46-70s40 20 40 70z" fill="var(--lumen-400)" stroke="var(--vast-950)" strokeWidth="3" />
-      <path d="M92 130c18-10 30-28 34-44" fill="none" stroke="var(--vast-950)" strokeWidth="10" strokeLinecap="round" />
-      <path d="M92 130c18-10 30-28 34-44" fill="none" stroke="var(--lumen-400)" strokeWidth="6" strokeLinecap="round" />
+      <path d="M28 180c0-46 22-70 46-70s40 20 40 70z" fill="var(--lime-400)" stroke="var(--ink-950)" strokeWidth="3" />
+      <path d="M92 130c18-10 30-28 34-44" fill="none" stroke="var(--ink-950)" strokeWidth="10" strokeLinecap="round" />
+      <path d="M92 130c18-10 30-28 34-44" fill="none" stroke="var(--lime-400)" strokeWidth="6" strokeLinecap="round" />
     </svg>
   );
 }

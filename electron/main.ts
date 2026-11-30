@@ -1,7 +1,6 @@
 /* Dictate: Electron main process.
-   Windows: a hub window (1350x850, min 1140x750,
-   hidden title bar with native traffic lights at 16,15) and a transparent, frameless, always-on-top,
-   click-through "status" panel that hosts the Flow Bar; plus a Scratchpad window.
+   Windows: the main Dictate window (hidden title bar, native traffic lights), a transparent, frameless,
+   always-on-top, click-through panel that hosts the pill, and a Quick notes window.
    Dictation, global hotkeys (CGEventTap), paste/copy, mute, sounds and calendar run in the native helper. */
 import { app, BrowserWindow, powerMonitor, clipboard, ClipboardItem, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, Notification, protocol, screen, session as electronSession, shell, Tray, type Rectangle, type WebContents } from 'electron';
 import { execFileSync } from 'node:child_process';
@@ -63,7 +62,7 @@ const WHISPER_BIN = app.isPackaged ? path.join(RES, 'whisper/whisper-server') : 
 const SELFTEST_WAV = process.env.DICTATE_SELFTEST_WAV;
 const TEST_AUDIO = process.env.DICTATE_TEST_AUDIO;
 
-const HUB = { width: 1350, height: 850, minWidth: 1140, minHeight: 750 };
+const HUB = { width: 1280, height: 820, minWidth: 1040, minHeight: 700 };
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'";
 
 app.setName('Dictate');
@@ -196,7 +195,7 @@ function createHub(show: boolean) {
     minWidth: HUB.minWidth,
     minHeight: HUB.minHeight,
     titleBarStyle: 'hidden',
-    trafficLightPosition: { x: 16, y: 15 },
+    trafficLightPosition: { x: 18, y: 18 },
     backgroundColor: D().theme === 'dark' ? '#1f1f1e' : '#f5f4f0',
     show: false,
     webPreferences,
