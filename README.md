@@ -4,7 +4,13 @@ On-device voice dictation and meeting notes for macOS: hold a key, speak, and th
 
 ## Screenshots
 
-<!-- TODO: add screenshots of the hub window, the Flow Bar while dictating and a Notetaker meeting note. -->
+Rendered from the app's own React UI with its built-in sample data (no real notes or transcripts).
+
+![Dictate hub window: Dictation home with recent transcriptions and word stats](docs/screenshots/hub.png)
+
+![Notetaker meeting note: summary and action items for a sample "Quarterly Roadmap Sync"](docs/screenshots/notetaker.png)
+
+![Flow Bar pill while dictating hands-free, with live waveform and stop button](docs/screenshots/flowbar.png)
 
 ## Features
 
