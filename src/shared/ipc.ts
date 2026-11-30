@@ -10,7 +10,7 @@ export interface DictationStatus {
   phase: DictationPhase;
   interim?: string;
   error?: string;
-  /** what is running: a dictation, or a Transform on selected text */
+  /** what is running: a dictation, or a rewrite style on selected text */
   kind?: 'dictation' | 'transform';
   label?: string;
   /** a line under the pill while processing a dictation (e.g. "Loading speech model…") */
@@ -31,7 +31,7 @@ export interface DictationResult {
 export interface NavRequest {
   page?: string;
   settings?: string;
-  modal?: 'help' | 'referral' | 'shortcuts' | null;
+  modal?: 'help' | 'shortcuts' | null;
   /** open this meeting on the Notetaker page */
   meeting?: string;
   /** open the "Add" dialog on the Dictionary / Snippets page */
@@ -163,9 +163,9 @@ export interface SendChannels {
   'scratchpad:open': void;
   'scratchpad:close': void;
   'meeting:toggle': void;
-  /** a button on a Flow Bar notice (e.g. Undo after Esc) */
+  /** a button on a pill notice (e.g. Undo after Esc) */
   'flowbar:action': string;
-  /** the Flow Bar has more than the pill to show (notes, live text, tips, diff): grow the panel window */
+  /** the pill has more than the pill to show (notes, live text, tips, diff): grow the panel window */
   'flowbar:expand': boolean;
   'flowbar:menu': void;
   'flowbar:drag': 'start' | 'end';
@@ -269,6 +269,10 @@ export const LANGUAGE_LOCALES: Record<string, string> = {
   Japanese: 'ja-JP',
 };
 export const LANGUAGES = Object.keys(LANGUAGE_LOCALES);
-export const DEFAULT_MIC = 'Built-in mic (recommended)';
+export const DEFAULT_MIC = 'System default input';
+/** the value earlier builds stored for the same choice */
+const LEGACY_DEFAULT_MIC = 'Built-in mic (recommended)';
+/** the microphone setting, with the earlier default label read as today's */
+export const micSetting = (v: unknown): string => (!v || v === LEGACY_DEFAULT_MIC ? DEFAULT_MIC : String(v));
 
 export const MODELS = { smart: 'claude-sonnet-5-5', quick: 'claude-haiku-5-5' } as const;

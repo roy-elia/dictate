@@ -84,9 +84,9 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     if (chordId(chord) === 'esc' && action.id !== 'cancel') return; // Esc cancels recording
     if (chordId(chord) === 'backspace' || chordId(chord) === 'delete') {
       if (r.index >= 0) {
-        if (action.required && cur.length === 1) return toast(`${action.label} needs at least one shortcut`, { tone: 'error' });
+        if (action.required && cur.length === 1) return toast(`${action.label} has to keep one set of keys`, { tone: 'error' });
         save(action.id, cur.filter((_, i) => i !== r.index));
-        toast(`${action.label} shortcut cleared`);
+        toast(`Keys removed from ${action.label}`);
       }
       return;
     }
@@ -102,7 +102,7 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     const next = r.index >= 0 ? cur.map((c, i) => (i === r.index ? chord : c)) : [...cur, chord];
     save(action.id, next);
     const warn = chordWarning(action.id, chord, { ...map, [action.id]: next }) ?? reservedWarning(chord);
-    toast(warn ? `Shortcut saved. ${warn}` : 'Shortcut saved', warn ? { tone: 'error' } : {});
+    toast(warn ? `Saved. ${warn}` : 'Saved', warn ? { tone: 'error' } : {});
   };
 
   // live chord: from the native event tap (fn, modifier-only, mouse buttons) or, without it, from this window's events
@@ -179,29 +179,29 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   }, [rec, useNativeKeys]);
 
   const resetRow = (a: HotkeyAction) => {
-    if (rec) return toast('Finish recording your shortcut first', { tone: 'error' });
+    if (rec) return toast('Finish pressing the new keys first', { tone: 'error' });
     const def = defaultsFor(a.id);
     const err = def.map((c) => validateChord(a, c, { ...map, [a.id]: [] }, actions)).find(Boolean);
-    if (err) return setErrors((e) => ({ ...e, [a.id]: `Default is in use: ${err}` }));
+    if (err) return setErrors((e) => ({ ...e, [a.id]: `The default keys clash: ${err}` }));
     save(a.id, structuredClone(def));
     setErrors((e) => ({ ...e, [a.id]: '' }));
   };
   const resetAll = () => {
-    if (rec) return toast('Finish recording your shortcut first', { tone: 'error' });
+    if (rec) return toast('Finish pressing the new keys first', { tone: 'error' });
     setState({ hotkeys: defaultHotkeyMap(transforms) });
     setErrors({});
-    toast('Reset to default');
+    toast('Back to the default keys');
   };
 
   const fnUsed = Object.values(map).some((cs) => cs.some((c) => c.includes('fn')));
 
   return (
-    <Dialog title="Shortcuts" subtitle="Choose your preferred shortcuts for using Dictate. Click a shortcut, then press the new keys." onClose={() => (rec ? stop() : onClose())}
+    <Dialog title="Keyboard shortcuts" subtitle="Click a key combination, then press the keys you want instead." onClose={() => (rec ? stop() : onClose())}
       width={720}
       actions={
         <div className="sc-footer">
           <button className="btn btn-ghost" onClick={resetAll}>
-            <RotateCcw size={16} /> Reset all to default
+            <RotateCcw size={16} /> Restore every default
           </button>
           <button className="btn btn-primary" onClick={() => (rec ? stop() : onClose())}>
             Done
@@ -211,7 +211,7 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     >
       {native && access && access.tap === 'off' && (
         <div className="sc-note error">
-          Shortcuts need <b>Input Monitoring</b> or <b>Accessibility</b> permission to work in other apps, and fn needs one of them.{' '}
+          Outside Dictate, keys only work with <b>Input Monitoring</b> or <b>Accessibility</b> turned on, and fn needs one of the two.{' '}
           <button className="link" onClick={() => native!.invoke('access:check', { prompt: false, listen: true })}>
             Open System Settings
           </button>
@@ -219,7 +219,7 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
       )}
       {native && fnUsed && (
         <div className="sc-note">
-          Using fn? Set <b>System Settings › Keyboard › Press 🌐 key to</b> “Do Nothing” so macOS does not also open emoji or dictation.{' '}
+          Using fn? In <b>System Settings › Keyboard › Press 🌐 key to</b> pick “Do Nothing”, or macOS opens emoji or its own dictation too.{' '}
           <button className="link" onClick={() => native!.invoke('access:open', { pane: 'keyboard' })}>
             Keyboard settings
           </button>
@@ -238,7 +238,7 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
                   {a.label}
                   {a.hold && <span className="badge">Hold</span>}
                   {a.when === 'recording' && <span className="badge">While dictating</span>}
-                  {a.when === 'changes' && <span className="badge">After a Transform</span>}
+                  {a.when === 'changes' && <span className="badge">After a rewrite</span>}
                 </div>
                 <div className="sc-desc">{a.desc}</div>
                 {errors[a.id] && <div className="sc-error">{errors[a.id]}</div>}
@@ -259,12 +259,12 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
                           live.length ? (
                             <KeyChips chord={live} small />
                           ) : (
-                            <span className="sc-placeholder">Press keys or a mouse button… (Esc cancels, ⌫ clears)</span>
+                            <span className="sc-placeholder">Press the keys or a mouse button… (Esc to stop, ⌫ to clear)</span>
                           )
                         ) : c ? (
                           <KeyChips chord={c} small />
                         ) : (
-                          <span className="sc-placeholder">Click to add a shortcut</span>
+                          <span className="sc-placeholder">None yet, click to set</span>
                         )}
                         {!recording && c && <Pencil size={14} className="sc-edit" />}
                       </button>
@@ -273,7 +273,7 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
                           <X size={16} />
                         </button>
                       ) : c && !(a.required && chords.length === 1) ? (
-                        <button className="icon-btn" data-tip="Remove shortcut" aria-label="Remove shortcut" disabled={!!rec} onClick={() => save(a.id, chords.filter((_, j) => j !== i))}>
+                        <button className="icon-btn" data-tip="Remove these keys" aria-label="Remove these keys" disabled={!!rec} onClick={() => save(a.id, chords.filter((_, j) => j !== i))}>
                           <Trash2 size={16} />
                         </button>
                       ) : (
@@ -289,7 +289,7 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
                     </button>
                   )}
                   {!isDefault && (
-                    <button className="btn btn-ghost btn-sm" disabled={!!rec} onClick={() => resetRow(a)} data-tip="Reset to default">
+                    <button className="btn btn-ghost btn-sm" disabled={!!rec} onClick={() => resetRow(a)} data-tip="Use the default keys">
                       <RotateCcw size={14} /> Default
                     </button>
                   )}

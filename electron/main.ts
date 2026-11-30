@@ -29,6 +29,7 @@ import { applyMutation, emptyState, migrateSettings, retainHistory } from '../sr
 import { micLabelToShow, pickFinalText, summarizeTimings, withTimeout, type DictationTiming } from '../src/shared/latency';
 import {
   DEFAULT_MIC,
+  micSetting,
   LANGUAGE_LOCALES,
   type AccessStatus,
   type CalendarState,
@@ -138,7 +139,7 @@ function sendTo<K extends keyof EventChannels>(win: BrowserWindow | null, ch: K,
 }
 const windows = () => [hub, bar, scratch, live].filter((w): w is BrowserWindow => !!w && !w.isDestroyed());
 const broadcast = <K extends keyof EventChannels>(ch: K, payload?: EventChannels[K]) => windows().forEach((w) => sendTo(w, ch, payload));
-/** a notice on the Flow Bar (and a toast in the hub when it is focused) */
+/** a notice on the pill (and a toast in the hub when it is focused) */
 function notice(text: string, tone?: 'error', action?: { id: string; label: string }) {
   sendTo(bar, 'flowbar:note', { text, tone, action });
   if (hub?.isFocused()) sendTo(hub, 'toast', { text, tone: tone === 'error' ? 'error' : 'success' });
@@ -254,7 +255,7 @@ function showHub(nav?: NavRequest) {
   }
 }
 
-/** "Show app in dock": on = always in the dock; off = accessory (LSUIElement-style) while no window is visible */
+/** "Dock icon" setting: on = always in the dock; off = accessory (LSUIElement-style) while no window is visible */
 function applyDockPolicy() {
   if (!app.dock || quitting) return;
   const visible = [hub, scratch].some((w) => !!w && !w.isDestroyed() && !w.webContents.isDestroyed() && (w.isVisible() || w.isMinimized()));
@@ -262,7 +263,7 @@ function applyDockPolicy() {
   else app.dock.hide();
 }
 
-/* ------------------------------------------------------------------ Scratchpad window */
+/* ------------------------------------------------------------------ Quick notes window */
 function openScratchpad() {
   if (scratch && !scratch.isDestroyed()) {
     scratch.show();
@@ -273,7 +274,7 @@ function openScratchpad() {
   const saved = readJson<Bounds>('scratchpad-window.json', { width: 560, height: 640 });
   const pos = visibleOnSomeDisplay(saved) ? { x: saved.x, y: saved.y } : {};
   scratch = new BrowserWindow({
-    title: 'Scratchpad',
+    title: 'Quick notes',
     width: saved.width,
     height: saved.height,
     ...pos,
@@ -302,7 +303,7 @@ function openScratchpad() {
   });
 }
 
-/* ------------------------------------------------------------------ Flow Bar panel window */
+/* ------------------------------------------------------------------ pill panel window */
 const BAR_SIZE: Record<DockEdge, { width: number; height: number }> = {
   bottom: { width: 620, height: 390 },
   top: { width: 620, height: 390 },
@@ -437,20 +438,20 @@ function setBarInteractive(on: boolean) {
   bar.setIgnoreMouseEvents(!on, { forward: true });
 }
 
-let barPinnedUntil = 0; // keep the bar up briefly for notices/diffs even when "show at all times" is off
+let barPinnedUntil = 0; // keep the bar up briefly for notices/diffs even when the pill is set to show only while dictating
 function updateBarVisibility() {
   if (!bar || bar.isDestroyed()) return;
   const want = (flowBarConfig().show && Date.now() >= barHiddenUntil) || phase !== 'idle' || !!meeting || Date.now() < barPinnedUntil;
   if (want && !bar.isVisible()) bar.showInactive();
   if (!want && bar.isVisible()) bar.hide();
 }
-/** "Hide for 1 hour": the idle bar stays away until then; dictation still shows it */
+/** "Hide for 60 minutes": the idle pill stays away until then; dictation still shows it */
 let barHiddenUntil = 0;
 function hideBarForAnHour() {
   barHiddenUntil = Date.now() + 60 * 60_000;
   setTimeout(updateBarVisibility, 60 * 60_000 + 50);
   pinBar(6000); // long enough to read the note and press Undo
-  notice('Flow Bar hidden for 1 hour', undefined, { id: 'unhide-bar', label: 'Undo' });
+  notice('Pill hidden for 60 minutes', undefined, { id: 'unhide-bar', label: 'Undo' });
 }
 
 function pinBar(ms: number) {
@@ -510,7 +511,7 @@ function recordTiming(t: DictationTiming) {
 function showTimings() {
   void dialog.showMessageBox({ type: 'info', message: 'Dictation timing', detail: summarizeTimings(timings) + '\n\nEach dictation is also logged to main.log as [timing].', buttons: ['OK'] });
 }
-/** Flow Bar mic label: shown briefly on the first dictation of a session and when the input device changes */
+/** pill mic label: shown briefly on the first dictation of a session and when the input device changes */
 let lastMicLabel: string | null = null;
 let finalWaiter: ((f: Final) => void) | null = null;
 let session: 'dictation' | 'meeting' | null = null;
@@ -536,8 +537,8 @@ async function startDictation(how: 'toggle' | 'ptt') {
   if (phase === 'recording' || phase === 'processing') return;
   dropCancelled();
   learnBeforeDictation();
-  if (meeting) return failDictation('Notetaker is recording. Stop it before dictating.');
-  if (!helper.available) return failDictation('Native helper missing. Run npm run native.');
+  if (meeting) return failDictation('A meeting is being recorded. End it to dictate.');
+  if (!helper.available) return failDictation('The native helper is missing (npm run native builds it).');
   interim = '';
   permissionHint = false;
   mode = how;
@@ -551,7 +552,7 @@ async function startDictation(how: 'toggle' | 'ptt') {
     helper.request<{ type: 'frontmost'; bundleId: string; name: string }>({ cmd: 'frontmost' }, 'frontmost', 600).then((f) => {
       if (f) frontApp = { bundleId: f.bundleId, name: f.name };
     });
-  const mic = setting('microphone', DEFAULT_MIC);
+  const mic = micSetting(setting('microphone', DEFAULT_MIC));
   const keepAudio = setting('localStorage', 'Store normally') !== 'Never store';
   const eng = pickEngine();
   dictEngine = eng.engine;
@@ -577,7 +578,7 @@ async function startDictation(how: 'toggle' | 'ptt') {
     record,
     engine: dictEngine,
   });
-  if (!ok) return failDictation('Could not start the native helper');
+  if (!ok) return failDictation('The native helper did not start');
   dictationSound('start');
   setTimeout(() => phase === 'recording' && mute(true), 280);
   setPhase('recording', { kind: 'dictation' });
@@ -595,11 +596,11 @@ function clearCap() {
 function armCap() {
   clearCap();
   capTimers = [
-    setTimeout(() => phase === 'recording' && notice('1 minute left in this dictation'), MAX_DICTATION_MS - CAP_WARN_MS),
+    setTimeout(() => phase === 'recording' && notice('This dictation ends in 1 minute'), MAX_DICTATION_MS - CAP_WARN_MS),
     setTimeout(() => {
       if (phase !== 'recording') return;
       log('[dictation] 20-minute limit reached');
-      void stopDictation().then(() => notice('Dictation stopped at the 20-minute limit'));
+      void stopDictation().then(() => notice('Stopped: dictations max out at 20 minutes'));
     }, MAX_DICTATION_MS),
   ];
 }
@@ -641,9 +642,9 @@ function initWhisper() {
     broadcast('whisper:status', st);
     if (st.server === prev) return;
     if (st.server === 'preparing' || (prev === 'preparing' && st.server !== 'stopped')) pinBar(6000);
-    if (st.server === 'preparing') notice('Preparing speech model… This one-time step takes a few minutes; Apple Speech is used until then.');
-    if (prev === 'preparing' && st.server === 'running') notice('Speech model ready');
-    if (prev === 'preparing' && st.server === 'error') notice(`The speech model could not start: ${st.error ?? 'unknown error'}`, 'error');
+    if (st.server === 'preparing') notice('Setting up the speech model for this Mac. It takes a few minutes, once; Apple Speech fills in meanwhile.');
+    if (prev === 'preparing' && st.server === 'running') notice('Speech model is set up');
+    if (prev === 'preparing' && st.server === 'error') notice(`Speech model failed to start: ${st.error ?? 'unknown error'}`, 'error');
     prev = st.server;
   });
 }
@@ -699,7 +700,7 @@ async function speechToText(fin: Final): Promise<Final> {
     log('[parakeet] transcribed', { ms: Date.now() - t0, chars: text.length });
     return { ...fin, text, via: 'parakeet' };
   }
-  if (!whisper.running && !SELFTEST_WAV) setPhase('processing', { kind: 'dictation', detail: whisper.preparing ? 'Preparing speech model…' : 'Loading speech model…' });
+  if (!whisper.running && !SELFTEST_WAV) setPhase('processing', { kind: 'dictation', detail: whisper.preparing ? 'Setting up the speech model…' : 'Loading the speech model…' });
   const { wav, seconds } = toWhisperWav(new Uint8Array(readFileSync(fin.audio)));
   if (seconds < 0.3) return { ...fin, text: '' };
   const t0 = Date.now();
@@ -838,7 +839,7 @@ async function deliver(raw: string, fin: Final, id: string, ts: number, app: { b
   const out = raw ? await processDictation(raw, app) : { text: '', fixes: 0, dictFixes: 0, engine: 'rules' as const, note: undefined };
   // optional, off by default: "Spoken with Dictate" under emails
   if (out.text && setting('emailSignature', false) && categoryFor(app.bundleId) === 'email') out.text += '\n\nSpoken with Dictate';
-  // optional, off by default: in chat apps each sentence goes out as its own message (stacked messages)
+  // optional, off by default: in chat apps each sentence goes out as its own message ("send sentences separately")
   const parts = out.text && !enter && setting('stackedMessages', false) && ['personal', 'work'].includes(categoryFor(app.bundleId)) ? stackMessages(out.text) : [out.text];
   let res: { pasted: boolean; reason?: string } = { pasted: true };
   for (const [i, part] of parts.entries()) {
@@ -875,7 +876,7 @@ async function deliver(raw: string, fin: Final, id: string, ts: number, app: { b
   broadcast('dictation:result', { item, ...res, note: out.note });
 }
 
-/** a cancelled dictation, kept for a few seconds so "Undo" on the Flow Bar can still paste it */
+/** a cancelled dictation, kept for a few seconds so "Undo" on the pill can still paste it */
 let cancelled: { raw: Promise<Final>; id: string; ts: number; app: { bundleId: string; name: string }; timer: NodeJS.Timeout } | null = null;
 const UNDO_MS = 6000;
 
@@ -902,7 +903,7 @@ function cancelDictation(silent = false) {
   cancelled = { raw, id, ts: startedAt, app: frontApp, timer: setTimeout(dropCancelled, UNDO_MS) };
   setPhase('idle');
   pinBar(UNDO_MS);
-  notice('Dictation cancelled', undefined, { id: 'undo-cancel', label: 'Undo' });
+  notice('Cancelled', undefined, { id: 'undo-cancel', label: 'Undo' });
 }
 
 function dropCancelled() {
@@ -932,7 +933,7 @@ async function undoCancel() {
   if (!raw) {
     discardAudio(fin.audio);
     setPhase('idle');
-    return notice('Nothing was heard in that dictation.');
+    return notice('No speech in that one.');
   }
   await deliver(raw, fin, c.id, c.ts, c.app);
   setPhase('idle');
@@ -989,7 +990,7 @@ async function learnCheck(w: LearnWatch) {
   }));
   mainPatch({ dictionary: [...words, ...(D().dictionary ?? [])] });
   log('[learn] added to dictionary', { count: words.length });
-  notice(`Added ${words.map((x) => `“${x.word}”`).join(', ')} to your dictionary`);
+  notice(`Dictionary now has ${words.map((x) => `“${x.word}”`).join(', ')}`);
 }
 /** a new dictation is starting: last chance to see the edit */
 function learnBeforeDictation() {
@@ -1011,7 +1012,7 @@ function focusCheck(a: { name: string; pid: number }) {
     if (!r?.ok || Date.now() - lastFocusNotice < 4000) return;
     lastFocusNotice = Date.now();
     log('[focus] hid an app');
-    notice(`${a.name} is hidden in Focus Mode`);
+    notice(`${a.name} hidden (distraction blocker)`);
   });
 }
 function focusCheckFrontmost() {
@@ -1026,16 +1027,16 @@ function onDevicesChanged(list: string[], physical: string[]) {
   devices = list;
   rebuildMenus();
   if (!known || !setting('offerNewMic', true) || phase !== 'idle' || meeting) return;
-  const fresh = physical.find((d) => !before.has(d) && d !== setting('microphone', DEFAULT_MIC));
+  const fresh = physical.find((d) => !before.has(d) && d !== micSetting(setting('microphone', DEFAULT_MIC)));
   if (!fresh) return;
   log('[mic] new input device');
   pinBar(8000);
-  notice(`${fresh} connected`, undefined, { id: `switch-mic:${fresh}`, label: 'Switch' });
+  notice(`${fresh} is available`, undefined, { id: `switch-mic:${fresh}`, label: 'Use it' });
 }
 function switchMic(name: string) {
   if (!devices.includes(name)) return;
   mainPatch({ settings: { ...(D().settings ?? {}), microphone: name } });
-  notice(`Using ${name}`);
+  notice(`Now listening on ${name}`);
 }
 
 function toggleDictation() {
@@ -1050,7 +1051,7 @@ const CLEANUP_TIMEOUT_MS = 900;
 const AUTO_APPLY_TIMEOUT_MS = 4000;
 
 /** clean-up (rules, instant; Claude Haiku only when enabled, with a hard timeout), style per app category,
-    dictionary, snippets, optional auto-applied Transform. `live` = a dictation waiting to be pasted. */
+    dictionary, snippets, optional rewrite style on every dictation. `live` = a dictation waiting to be pasted. */
 async function processDictation(raw: string, target: { bundleId: string; name: string }, live = true): Promise<{ text: string; fixes: number; dictFixes: number; engine: 'claude' | 'rules'; note?: string }> {
   const dict = (D().dictionary ?? []).map((w) => ({ word: w.word, misspelling: w.misspelling }));
   const snippets = (D().snippets ?? []).map((s) => ({ trigger: s.trigger, expansion: s.expansion }));
@@ -1084,7 +1085,7 @@ async function processDictation(raw: string, target: { bundleId: string; name: s
   const sn = applySnippets(d2.text, snippets, { first: u?.firstName, last: u?.lastName, email: u?.email });
   text = sn.text;
   if (setting('autoApply', false) && setting('transformsOptIn', true)) {
-    const t = transforms().find((x) => x.name === setting('autoApplyTransform', 'Polish'));
+    const t = transforms().find((x) => x.name === setting('autoApplyTransform', 'Tighten'));
     if (t && ai.hasKey()) {
       const budget = live ? AUTO_APPLY_TIMEOUT_MS : 45_000;
       try {
@@ -1092,16 +1093,16 @@ async function processDictation(raw: string, target: { bundleId: string; name: s
         if (after) {
           rememberChange({ name: t.name, before: text, after });
           text = after;
-        } else note = `${t.name} took too long, so the text was pasted without it.`;
+        } else note = `${t.name} was too slow, so the text went in as dictated.`;
       } catch (e) {
-        note = `${t.name} was not applied: ${ai.errorText(e)}`;
+        note = `${t.name} skipped: ${ai.errorText(e)}`;
       }
-    } else if (t) note = `Auto Apply (${t.name}) needs a Claude API key in Settings › Account.`;
+    } else if (t) note = `Rewriting every dictation with ${t.name} needs a Claude API key (Settings › Profile and Claude).`;
   }
   return { text, fixes: changedWords(raw, text), dictFixes: d1.count + d2.count + sn.count, engine, note };
 }
 
-/* ------------------------------------------------------------------ Transforms on selected text */
+/* ------------------------------------------------------------------ rewrite styles on selected text */
 let lastChange: TransformChange | null = null;
 let changesUntil = 0;
 function rememberChange(c: TransformChange) {
@@ -1111,7 +1112,7 @@ function rememberChange(c: TransformChange) {
   setTimeout(syncContext, 120_500);
 }
 
-/** Command Mode state: the selection captured when the key went down */
+/** Voice edit state: the selection captured when the key went down */
 let commandRun: { kind: 'command' | 'instruct'; selection: Promise<string>; screen?: Promise<{ text: string; app: string }> } | null = null;
 
 /** copy the current selection without disturbing the clipboard ('' when nothing is selected or no access) */
@@ -1134,35 +1135,35 @@ async function captureSelection(): Promise<string> {
   return selection;
 }
 
-/** draft text from a spoken Instruct Mode instruction with the window's text as context, and paste it */
+/** draft text from a spoken voice-draft request with the window's text as context, and paste it */
 async function runInstruct(instruction: string, screen: { text: string; app: string }, savedClip?: ClipboardItem[]) {
-  setPhase('processing', { kind: 'transform', label: 'Instruct' });
+  setPhase('processing', { kind: 'transform', label: 'Drafting' });
   let out = '';
   try {
     out = await ai.runInstruct(instruction, screen.text, screen.app);
   } catch (e) {
     return failDictation(ai.errorText(e));
   }
-  if (!out) return failDictation('Instruct Mode returned no text.');
+  if (!out) return failDictation('Voice draft came back empty.');
   const r = await pasteText(out, savedClip);
-  if (!r.pasted) notice(r.reason ?? 'Copied to the clipboard', 'error');
+  if (!r.pasted) notice(r.reason ?? 'On the clipboard', 'error');
   log('[instruct]', { screen: screen.text.length, instruction: instruction.length, result: out.length });
   setPhase('idle');
 }
 
-/** run a spoken Command Mode instruction on the captured selection and paste the result over it */
+/** run a spoken voice-edit instruction on the captured selection and paste the result over it */
 async function runCommand(instruction: string, selection: string, savedClip?: ClipboardItem[]) {
-  setPhase('processing', { kind: 'transform', label: 'Command' });
+  setPhase('processing', { kind: 'transform', label: 'Editing' });
   let after = '';
   try {
     after = await ai.runCommand(instruction, selection);
   } catch (e) {
     return failDictation(ai.errorText(e));
   }
-  if (!after) return failDictation('Command Mode returned no text.');
+  if (!after) return failDictation('Voice edit came back empty.');
   if (selection.trim()) rememberChange({ name: 'Command', before: selection, after });
   const r = await pasteText(after, savedClip);
-  if (!r.pasted) notice(r.reason ?? 'Copied to the clipboard', 'error');
+  if (!r.pasted) notice(r.reason ?? 'On the clipboard', 'error');
   log('[command]', { selection: selection.length, instruction: instruction.length, result: after.length });
   setPhase('idle');
 }
@@ -1170,9 +1171,9 @@ async function runCommand(instruction: string, selection: string, savedClip?: Cl
 async function transformHotkey(id: string) {
   const t = transforms().find((x) => x.id === id);
   if (!t) return;
-  if (!setting('transformsOptIn', true)) return notice('Transforms are off. Turn on “Opt in” on the Transforms page.', 'error');
+  if (!setting('transformsOptIn', true)) return notice('Rewrite styles are switched off. Turn them on from the Rewrite styles page.', 'error');
   if (phase === 'recording' || phase === 'processing') return;
-  if (!ai.hasKey()) return notice('Add your Anthropic API key in Settings › Account to use Transforms.', 'error');
+  if (!ai.hasKey()) return notice('Rewrite styles need your Anthropic API key (Settings › Profile and Claude).', 'error');
   setPhase('processing', { kind: 'transform', label: t.name });
   const saved = await saveClipboard();
   let selection = '';
@@ -1193,7 +1194,7 @@ async function transformHotkey(id: string) {
   if (!before.trim()) {
     await restoreClipboard(saved);
     setPhase('idle');
-    return notice('Select some text first, then press the shortcut again.', 'error');
+    return notice('Select the text to rewrite, then press the keys again.', 'error');
   }
   let after = '';
   try {
@@ -1203,27 +1204,27 @@ async function transformHotkey(id: string) {
     return failDictation(ai.errorText(e));
   }
   rememberChange({ name: t.name, before, after });
-  const hint = label('viewChanges') ? ` · ${label('viewChanges')} to view changes` : '';
+  const hint = label('viewChanges') ? ` · ${label('viewChanges')} compares` : '';
   if (selection.trim()) {
     const r = await pasteText(after, saved);
-    notice(r.pasted ? `${t.name} applied${hint}` : (r.reason ?? 'Copied to the clipboard'), r.pasted ? undefined : 'error');
+    notice(r.pasted ? `Rewritten with ${t.name}${hint}` : (r.reason ?? 'On the clipboard'), r.pasted ? undefined : 'error');
   } else {
     await clipboard.writeText(after);
     const last = [...okHistory()].sort((a, b) => b.ts - a.ts)[0];
     if (last) mutate({ collection: 'history', op: 'patch', id: last.id, patch: { text: after } });
-    notice(`No text was selected, so ${t.name} ran on your last dictation and copied it${hint}`);
+    notice(`Nothing selected: ${t.name} rewrote your latest dictation and put it on the clipboard${hint}`);
   }
   setPhase('idle');
 }
 
 function showChanges() {
-  if (!lastChange) return notice('Run a Transform first, then view its changes.');
+  if (!lastChange) return notice('Nothing to compare until a rewrite style has run.');
   pinBar(30_000);
   sendTo(bar, 'flowbar:changes', lastChange);
 }
 
 /* ------------------------------------------------------------------ Claude spending controls */
-/* Model per feature and on/off switches come from Settings › Account; every response's token usage is priced and
+/* Model per feature and on/off switches come from Settings › Profile and Claude; every response's token usage is priced and
    added to this month's total (ai-usage.json). At 80% of the monthly budget a notification warns once; at 100%
    Claude features pause until the next month or a higher budget. Dictation and transcripts never need Claude. */
 let aiUsage: UsageMonth | null = null;
@@ -1240,11 +1241,11 @@ function installAiControls() {
   ai.setControls({
     modelFor: (f: AiFeature) => modelFor(f, D().settings ?? {}),
     blocked: (f: AiFeature) => {
-      if (f !== 'test' && !featureOn(f, D().settings ?? {})) return `${FEATURE_LABEL[f]} with Claude is turned off in Settings › Account.`;
+      if (f !== 'test' && !featureOn(f, D().settings ?? {})) return `${FEATURE_LABEL[f]} with Claude is switched off (Settings › Profile and Claude).`;
       const u = usageNow();
       const budget = aiBudget();
       if (f !== 'test' && budgetState(u.usd, budget) === 'over')
-        return `Your monthly Claude budget of ${usd(budget!)} is used up (${usd(u.usd)} spent). Raise it in Settings › Account, or wait until next month.`;
+        return `Your monthly Claude budget of ${usd(budget!)} is used up (${usd(u.usd)} spent). Raise it under Settings › Profile and Claude, or wait for next month.`;
       return null;
     },
     record: (f, model, usage) => {
@@ -1406,12 +1407,12 @@ async function startMeeting(title?: string, resumeId?: string): Promise<{ ok: bo
     showLive();
     return { ok: true };
   }
-  if (finishing) return { ok: false, error: 'Notetaker is still finishing the last note. Try again in a moment.' };
-  if (phase === 'recording' || phase === 'processing') return { ok: false, error: 'Finish your dictation first.' };
-  if (!helper.available) return { ok: false, error: 'Native helper missing.' };
+  if (finishing) return { ok: false, error: 'The previous meeting is still being saved. One moment.' };
+  if (phase === 'recording' || phase === 'processing') return { ok: false, error: 'Finish dictating first.' };
+  if (!helper.available) return { ok: false, error: 'The native helper is missing.' };
   const now = Date.now();
   const prev = resumeId ? meetingsList().find((x) => x.id === resumeId) : undefined;
-  if (resumeId && !prev) return { ok: false, error: 'That note no longer exists.' };
+  if (resumeId && !prev) return { ok: false, error: 'That meeting was deleted.' };
   const ev = calendar.events.find((e) => !e.allDay && e.start - 5 * 60_000 <= now && e.end >= now);
   const engine = meetingEngine();
   const id = prev?.id ?? uid();
@@ -1442,7 +1443,7 @@ async function startMeeting(title?: string, resumeId?: string): Promise<{ ok: bo
   };
   session = 'meeting';
   if (engine === 'whisper' && !setting('meetingSystemAudio', true)) meeting.systemAudio = 'off';
-  const mic = setting('microphone', DEFAULT_MIC);
+  const mic = micSetting(setting('microphone', DEFAULT_MIC));
   helper.send({
     cmd: 'start',
     mode: 'meeting',
@@ -1465,11 +1466,11 @@ async function startMeeting(title?: string, resumeId?: string): Promise<{ ok: bo
       const el = (Date.now() - meeting.startedAt) / 60_000;
       if (!meeting.warned && el >= maxMin - 1) {
         meeting.warned = true;
-        notify('Notetaker stops in 1 minute', `It has reached your ${setting('maxRecording', '2 hours')} limit.`, 'notetaker');
+        notify('Recording ends in 1 minute', `You set a ${setting('maxRecording', '2 hours')} limit.`, 'notetaker');
       }
-      if (el >= maxMin) void stopMeeting('Reached the maximum recording length');
-      // "Stop when call ends": no voice for 3 minutes
-      if (setting('stopWhenCallEnds', true) && Date.now() - meeting.lastVoice > 3 * 60_000) void stopMeeting('Stopped after 3 minutes of silence');
+      if (el >= maxMin) void stopMeeting('Hit the longest-recording limit');
+      // "End on silence": no voice for 3 minutes
+      if (setting('stopWhenCallEnds', true) && Date.now() - meeting.lastVoice > 3 * 60_000) void stopMeeting('Three quiet minutes went by');
     }, 5000),
   );
   sound('start');
@@ -1638,7 +1639,7 @@ async function stopMeeting(reason?: string) {
   if (!m.resumed) base.ts = m.startedAt;
   saveMeetingNote(m, base);
   log('[meeting] saved', { segments: m.segments.length, durationSec, pending: m.pending });
-  if (reason) notify('Notetaker stopped', `${reason}. Your note “${m.title}” was saved.`, 'notetaker');
+  if (reason) notify('Recording ended', `${reason}. “${m.title}” is saved.`, 'notetaker');
   // when recording stops, the panel turns into the full note in the main window
   closeLive();
   showHub({ page: 'notetaker', meeting: m.id });
@@ -1658,13 +1659,13 @@ async function stopMeeting(reason?: string) {
     const r = await summarize(rec);
     if (r.ok) {
       const done = meetingsList().find((x) => x.id === m.id);
-      notify('Your notes are ready', `That was ${done?.minutes ?? 1} min. Here's the short version.`, 'notetaker', () => showHub({ page: 'notetaker', meeting: m.id }));
+      notify('Summary done', `“${m.title}”, ${done?.minutes ?? 1} min. Click to read it.`, 'notetaker', () => showHub({ page: 'notetaker', meeting: m.id }));
     }
   } else saveMeetingNote(m, { step: undefined });
 }
 
 async function summarize(m: Meeting): Promise<{ ok: boolean; error?: string }> {
-  if (!m.transcript?.length) return { ok: false, error: 'This note has no transcript to summarise.' };
+  if (!m.transcript?.length) return { ok: false, error: 'There is no transcript to summarise.' };
   if (!ai.hasKey()) {
     mutate({ collection: 'meetings', op: 'patch', id: m.id, patch: { summaryStatus: 'nokey', step: undefined } });
     return { ok: false, error: new ai.NoKeyError().message };
@@ -1681,7 +1682,7 @@ async function summarize(m: Meeting): Promise<{ ok: boolean; error?: string }> {
   }
 }
 
-const toggleMeeting = () => (meeting ? void stopMeeting() : void startMeeting().then((r) => !r.ok && notice(r.error ?? 'Could not start Notetaker', 'error')));
+const toggleMeeting = () => (meeting ? void stopMeeting() : void startMeeting().then((r) => !r.ok && notice(r.error ?? 'Recording did not start', 'error')));
 
 /* ------------------------------------------------------------------ helper messages */
 /** test-only: DICTATE_MEETING_TRACE=1 writes the arrival time of every live word update and chunk to
@@ -1800,7 +1801,7 @@ helper.on('message', (m: HelperMessage) => {
           helper.send({ cmd: 'cancel' });
           mute(false);
           session = null;
-          failDictation(String(m.message ?? 'Dictation failed'));
+          failDictation(String(m.message ?? 'Dictation did not work'));
         }
       }
       break;
@@ -1810,7 +1811,7 @@ helper.on('exit', (code: number | null, sig: string | null) => {
   log('[helper] exited', { code, sig });
   muted = false;
   tapState = 'off';
-  if (phase === 'recording') failDictation('The dictation helper stopped unexpectedly');
+  if (phase === 'recording') failDictation('The native helper quit unexpectedly');
   if (finalWaiter) finalWaiter({ text: '', audio: null, seconds: 0 });
   if (meetingFinal) meetingFinal(false);
   // respawn so global shortcuts keep working
@@ -1829,11 +1830,11 @@ let lastPttTap = 0;
 function onHotkey(action: string, ph: string) {
   log('[hotkey]', action, ph);
   if (action === 'instruct') {
-    // Instruct Mode: hold, say what to write, release; the window's text is the context
+    // Voice draft: hold, say what to write, release; the window's text is the context
     if (ph === 'down') {
       if (phase !== 'idle' && phase !== 'error') return;
-      if (!ai.hasKey()) return notice('Instruct Mode needs your Anthropic API key (Settings › Account).', 'error');
-      if (!setting('transformsOptIn', true)) return notice('Transforms are off. Turn on “Opt in” on the Transforms page.', 'error');
+      if (!ai.hasKey()) return notice('Voice draft needs your Anthropic API key (Settings › Profile and Claude).', 'error');
+      if (!setting('transformsOptIn', true)) return notice('Rewrite styles are switched off. Turn them on from the Rewrite styles page.', 'error');
       const screen = helper.request<{ type: 'windowText'; text: string; app?: string }>({ cmd: 'windowText' }, 'windowText', 1500).then((r) => ({ text: r?.text ?? '', app: r?.app ?? '' }), () => ({ text: '', app: '' }));
       commandRun = { kind: 'instruct', selection: Promise.resolve(''), screen };
       pttDownAt = Date.now();
@@ -1846,11 +1847,11 @@ function onHotkey(action: string, ph: string) {
     return;
   }
   if (action === 'command') {
-    // Command Mode: hold, say what to do with the selected text, release
+    // Voice edit: hold, say what to do with the selected text, release
     if (ph === 'down') {
       if (phase !== 'idle' && phase !== 'error') return;
-      if (!ai.hasKey()) return notice('Command Mode needs your Anthropic API key (Settings › Account).', 'error');
-      if (!setting('transformsOptIn', true)) return notice('Transforms are off. Turn on “Opt in” on the Transforms page.', 'error');
+      if (!ai.hasKey()) return notice('Voice edit needs your Anthropic API key (Settings › Profile and Claude).', 'error');
+      if (!setting('transformsOptIn', true)) return notice('Rewrite styles are switched off. Turn them on from the Rewrite styles page.', 'error');
       commandRun = { kind: 'command', selection: captureSelection() };
       pttDownAt = Date.now();
       void startDictation('ptt');
@@ -1925,7 +1926,7 @@ function applyFallbackShortcuts() {
   fallbackFailed = [];
   if (tapState !== 'off') return;
   for (const a of actions()) {
-    if (a.when) continue; // contextual (Esc while recording, ⌥O after a Transform) handled in syncContext / not available
+    if (a.when) continue; // contextual (Esc while recording, ⌥O after a rewrite) handled in syncContext / not available
     for (const c of bindingsOf(hotkeyMap(), a.id)) {
       const accel = toAccelerator(c);
       if (!accel) {
@@ -2000,9 +2001,9 @@ async function pasteText(text: string, restore?: ClipboardItem[]): Promise<{ pas
   const r = await helper.request<{ type: 'pasted'; ok: boolean; reason?: string }>({ cmd: 'paste' }, 'pasted');
   if (r?.reason === 'accessibility') {
     void checkAccess(false);
-    return { pasted: false, reason: 'Copied to the clipboard. Allow Accessibility access so Dictate can paste for you.' };
+    return { pasted: false, reason: 'On the clipboard. Turn on Accessibility for Dictate and it will paste for you.' };
   }
-  if (!r?.ok) return { pasted: false, reason: 'Copied to the clipboard (paste failed).' };
+  if (!r?.ok) return { pasted: false, reason: 'On the clipboard (pasting did not work).' };
   // give the target app time to read the pasteboard, then put back what was there
   setTimeout(async () => {
     if ((await clipboard.readText()) === text) restoreClipboard(saved);
@@ -2019,7 +2020,7 @@ function copyLast() {
   const t = lastTranscript();
   if (!t) return notice('Nothing dictated yet.');
   void clipboard.writeText(t);
-  notice('Last transcript copied');
+  notice('Previous dictation copied');
 }
 
 /* ------------------------------------------------------------------ permissions */
@@ -2097,7 +2098,7 @@ function meetingReminders() {
     if (e.allDay) continue;
     if (lead && e.start > now && e.start - now <= lead && !reminded.has(e.id)) {
       reminded.add(e.id);
-      notify(e.title, `Starts ${Math.round((e.start - now) / 60_000) || 'in less than a'} min. Click to take notes.`, 'notetaker', () => void startMeeting(e.title));
+      notify(e.title, `Starts in ${Math.round((e.start - now) / 60_000) || 'under a'} min. Click to record it.`, 'notetaker', () => void startMeeting(e.title));
     }
     if (setting('autoStartNotetaker', false) && now >= e.start && now - e.start < 90_000 && !autoStarted.has(e.id) && !meeting) {
       autoStarted.add(e.id);
@@ -2144,7 +2145,7 @@ function checkMilestones() {
     if (words >= w && !announced[k]) {
       announced[k] = true;
       changed = true;
-      if (words < w * 1.5) notify(`${w.toLocaleString('en-US')} words dictated`, 'That is a lot of typing you did not have to do.', 'milestone', () => showHub({ page: 'insights' }));
+      if (words < w * 1.5) notify(`${w.toLocaleString('en-US')} words`, 'All spoken, none typed.', 'milestone', () => showHub({ page: 'insights' }));
     }
   }
   for (const s of STREAK_MILESTONES) {
@@ -2152,7 +2153,7 @@ function checkMilestones() {
     if (streak === s && !announced[k]) {
       announced[k] = true;
       changed = true;
-      notify(`${s} day streak`, `You have dictated ${s} days in a row. Keep it going!`, 'milestone', () => showHub({ page: 'insights' }));
+      notify(`${s} days in a row`, `You have dictated every day for ${s} days.`, 'milestone', () => showHub({ page: 'insights' }));
     }
   }
   if (changed) mainPatch({ announced });
@@ -2165,12 +2166,12 @@ function startupAnnouncements() {
   if (!announced[v]) {
     announced[v] = true;
     changed = true;
-    if (Object.keys(announced).some((k) => k.startsWith('version-') && k !== v)) notify(`Dictate ${app.getVersion()}`, 'Shortcuts, Claude-powered Transforms and Notetaker summaries are here.', 'announcement');
+    if (Object.keys(announced).some((k) => k.startsWith('version-') && k !== v)) notify(`Dictate ${app.getVersion()}`, 'New: custom shortcuts, rewrite styles with Claude, and meeting summaries.', 'announcement');
   }
   if (!ai.hasKey() && !announced['tip-ai-key']) {
     announced['tip-ai-key'] = true;
     changed = true;
-    setTimeout(() => notify('Make dictation smarter', 'Add an Anthropic API key in Settings › Account for Claude clean-up, Transforms and meeting summaries.', 'suggestion', () => showHub({ settings: 'account' })), 8000);
+    setTimeout(() => notify('Add Claude', 'An Anthropic API key (Settings › Profile and Claude) turns on clean-up, rewrite styles and meeting summaries.', 'suggestion', () => showHub({ settings: 'account' })), 8000);
   }
   if (changed) mainPatch({ announced });
 }
@@ -2197,7 +2198,7 @@ const menuContext = (): MenuContext => ({
   openHub: showHub,
   toggleDictation,
   toggleMeeting,
-  startMeeting: (title: string) => void startMeeting(title).then((r) => !r.ok && notice(r.error ?? 'Could not start Notetaker', 'error')),
+  startMeeting: (title: string) => void startMeeting(title).then((r) => !r.ok && notice(r.error ?? 'Recording did not start', 'error')),
   openScratchpad,
   pasteLast,
   copyLast,
@@ -2286,7 +2287,7 @@ function onDataChanged(prev: Partial<State>, keys: string[]) {
 
 /** have the helper build the audio engine and recognizer now, so the first key-down starts recording fast */
 function warmMic() {
-  const mic = setting('microphone', DEFAULT_MIC);
+  const mic = micSetting(setting('microphone', DEFAULT_MIC));
   helper.send({ cmd: 'warm', locale: LANGUAGE_LOCALES[setting('language', 'English')] ?? 'en-US', device: mic === DEFAULT_MIC ? '' : mic });
 }
 
@@ -2352,13 +2353,13 @@ function wireIpc() {
     const dock = flowBarConfig().dock;
     const set = (k: string, v: string | boolean) => mainPatch({ settings: { ...(D().settings ?? {}), [k]: v } });
     Menu.buildFromTemplate([
-      { label: 'Position', enabled: false },
+      { label: 'Screen edge', enabled: false },
       ...(['Bottom', 'Top', 'Left', 'Right'] as const).map((p) => ({ label: p, type: 'radio' as const, checked: dock === p.toLowerCase(), click: () => set('flowBarDock', p) })),
       { type: 'separator' },
-      { label: 'Back to the centre', enabled: setting('flowBarAlong', '0.5') !== '0.5', click: () => set('flowBarAlong', '0.5') },
+      { label: 'Centre it', enabled: setting('flowBarAlong', '0.5') !== '0.5', click: () => set('flowBarAlong', '0.5') },
       { type: 'separator' },
-      { label: 'Hide for 1 hour', click: () => hideBarForAnHour() },
-      { label: 'Show only while dictating', type: 'checkbox', checked: !setting('showFlowBar', true), click: (i) => set('showFlowBar', !i.checked) },
+      { label: 'Hide for 60 minutes', click: () => hideBarForAnHour() },
+      { label: 'Only while dictating', type: 'checkbox', checked: !setting('showFlowBar', true), click: (i) => set('showFlowBar', !i.checked) },
       { label: 'Settings…', click: () => showHub() },
     ]).popup({ window: bar ?? undefined });
   });
@@ -2409,10 +2410,10 @@ function wireIpc() {
   ipcMain.handle('ai:test', () => ai.testKey());
   ipcMain.handle('ai:cleanup', async (_e, { id }: { id: string }) => {
     const h = (D().history ?? []).find((x) => x.id === id);
-    if (!h) return { ok: false, error: 'Transcript not found' };
+    if (!h) return { ok: false, error: 'That dictation is gone' };
     const raw = h.original ?? h.text;
     const out = await processDictation(raw, { bundleId: h.bundleId ?? '', name: h.app ?? '' }, false).catch(() => null);
-    if (!out) return { ok: false, error: 'Retry failed' };
+    if (!out) return { ok: false, error: 'Could not transcribe it again' };
     mutate({ collection: 'history', op: 'patch', id, patch: { text: out.text, cleaned: undefined, original: raw, fixes: out.fixes, dictFixes: out.dictFixes, engine: out.engine, words: wordCount(out.text) } });
     return { ok: true, error: out.note };
   });
@@ -2462,7 +2463,7 @@ function wireIpc() {
   });
   ipcMain.handle('meeting:summarize', (_e, { id }: { id: string }) => {
     const m = meetingsList().find((x) => x.id === id);
-    return m ? summarize(m) : { ok: false, error: 'Meeting not found' };
+    return m ? summarize(m) : { ok: false, error: 'That meeting was deleted' };
   });
   ipcMain.handle('meeting:start', (_e, { title, resumeId }: { title?: string; resumeId?: string }) => startMeeting(title, resumeId));
   ipcMain.handle('meeting:stop', () => stopMeeting());
@@ -2471,14 +2472,14 @@ function wireIpc() {
     const run = meeting ?? finishing;
     try {
       if (!id || id === run?.id) {
-        if (!run) return { ok: false, error: 'Notetaker is not recording.' };
+        if (!run) return { ok: false, error: 'No meeting is being recorded.' };
         run.translate = on;
         pushMeetingStatus();
         if (on) await translateSegments(run.segments, () => pushMeetingStatus());
         return { ok: true };
       }
       const rec = meetingsList().find((x) => x.id === id);
-      if (!rec) return { ok: false, error: 'Meeting not found' };
+      if (!rec) return { ok: false, error: 'That meeting was deleted' };
       mutate({ collection: 'meetings', op: 'patch', id, patch: { translated: on } });
       if (on) {
         const segs = (rec.transcript ?? []).map((x) => ({ ...x }));
@@ -2491,7 +2492,7 @@ function wireIpc() {
   });
   ipcMain.handle('meeting:catchup', async (_e, { question }: { question?: string }) => {
     const run = meeting ?? finishing;
-    if (!run) return { ok: false, error: 'Notetaker is not recording.' };
+    if (!run) return { ok: false, error: 'No meeting is being recorded.' };
     if (!run.segments.length) return { ok: true, text: 'Nothing has been said yet.' };
     try {
       return { ok: true, text: await ai.catchUp(run.segments, question, run.offset + (Date.now() - run.startedAt) / 1000) };
@@ -2509,12 +2510,12 @@ function wireIpc() {
   ipcMain.handle('meeting:open', (_e, { id }: { id: string }) => showHub({ page: 'notetaker', meeting: id }));
   // import a transcript from Otter, Granola, Zoom or Teams (VTT, SRT or text) as a meeting note, then summarise it
   ipcMain.handle('meeting:import', async () => {
-    const pick = await dialog.showOpenDialog({ title: 'Import a meeting transcript', properties: ['openFile'], filters: [{ name: 'Transcripts', extensions: ['txt', 'vtt', 'srt', 'md'] }] });
+    const pick = await dialog.showOpenDialog({ title: 'Choose a transcript file', properties: ['openFile'], filters: [{ name: 'Transcripts', extensions: ['txt', 'vtt', 'srt', 'md'] }] });
     const file = pick.filePaths[0];
     if (pick.canceled || !file) return { ok: false };
     try {
       const transcript = parseTranscript(readFileSync(file, 'utf8'));
-      if (!transcript.length) return { ok: false, error: 'No transcript lines were found in that file.' };
+      if (!transcript.length) return { ok: false, error: 'That file has no transcript lines Dictate can read.' };
       const last = transcript[transcript.length - 1];
       const m: Meeting = {
         id: `m-${Date.now()}`,
@@ -2578,7 +2579,7 @@ function wireIpc() {
     names.delete('Dictate');
     return [...names].sort((a, b) => a.localeCompare(b));
   });
-  ipcMain.handle('notify:test', () => notify('Notifications are on', 'Dictate will let you know about milestones and meetings.', 'milestone'));
+  ipcMain.handle('notify:test', () => notify('Alerts work', 'You will hear from Dictate about meetings and word counts.', 'milestone'));
 }
 
 /* ------------------------------------------------------------------ latency test (test-only: `open -a "Dictate" --args --latency-test a.wav,b.wav --latency-out out.json`)
@@ -2699,7 +2700,7 @@ async function runWhisperSelfTest(file: string) {
       // the Notetaker path: two helper chunks -> ordered Whisper transcription with language detection
       const now = Date.now();
       const run: MeetingRun = {
-        id: 'selftest', startedAt: now, title: 'New note', segments: [], partial: '', lastVoice: now, timers: [], warned: false, engine: 'whisper',
+        id: 'selftest', startedAt: now, title: 'Untitled meeting', segments: [], partial: '', lastVoice: now, timers: [], warned: false, engine: 'whisper',
         chunkDir: path.join(app.getPath('temp'), `dictate-meeting-selftest-${now}`), queue: Promise.resolve(), pending: 0, langVotes: {}, translate: false,
         thoughts: '', offset: 0, resumed: false, stage: 'recording', live: { mic: '', system: '' }, liveIdx: { mic: -1, system: -1 }, waiting: [],
       };
@@ -2731,7 +2732,7 @@ async function runWhisperSelfTest(file: string) {
 
 
 /* ------------------------------------------------------------------ feature self-test (test-only, DICTATE_SELFTEST_FEATURES=<out.json>)
-   Exercises the new Flow Bar and AI features through their real code paths without pasting or pressing keys
+   Exercises the new pill and AI features through their real code paths without pasting or pressing keys
    in any app; writes pass/fail per feature. */
 async function runFeatureSelfTest(out: string) {
   const r: Record<string, unknown> = { at: new Date().toISOString() };
@@ -2833,7 +2834,7 @@ app.whenReady().then(async () => {
   const migrated = migrateSettings(D().settings);
   if (migrated) {
     patchData({ settings: migrated });
-    log('[app] settings migrated (1.3: Flow Bar at the bottom, Claude clean-up opt-in)');
+    log('[app] settings migrated (1.3: pill at the bottom, Claude clean-up opt-in)');
   }
   log('[app] ready', { version: app.getVersion(), packaged: app.isPackaged, helper: helper.available, data: hasData() });
   if (process.argv.includes('--latency-test')) return void runLatencyTest();

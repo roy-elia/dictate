@@ -5,22 +5,22 @@ import { Hero, PageFrame, Tabs } from '../components/ui';
 
 type TabId = 'personal' | 'work' | 'email' | 'other' | 'cleanup';
 const OPTIONS = [
-  { id: 'formal', title: 'Formal.', sub: 'Caps + Punctuation' },
-  { id: 'casual', title: 'Casual', sub: 'Caps + Less punctuation' },
-  { id: 'very', title: 'very casual', sub: 'No Caps + Less punctuation' },
-  { id: 'excited', title: 'Excited!', sub: 'More exclamations' },
+  { id: 'formal', title: 'Proper.', sub: 'Capitals, every full stop' },
+  { id: 'casual', title: 'Relaxed', sub: 'Capitals, fewer stops and commas' },
+  { id: 'very', title: 'all lowercase', sub: 'No capitals, fewer stops and commas' },
+  { id: 'excited', title: 'Upbeat!', sub: 'Full stops turn into !' },
 ];
 const BANNER: Record<Exclude<TabId, 'cleanup'>, string> = {
-  personal: 'This style applies in personal messengers',
-  work: 'This style applies in workplace messengers',
-  email: 'This style applies in all major email apps',
-  other: 'This style applies in all other apps',
+  personal: 'Used in Messages, WhatsApp and other chat with friends',
+  work: 'Used in Slack, Teams and other work chat',
+  email: 'Used in Mail, Outlook, Gmail and similar',
+  other: 'Used everywhere else',
 };
 const SAMPLE = {
-  personal: ['Are you free for lunch tomorrow? Let’s do 12 if that works for you.', 'Sounds good, see you there.'],
-  work: ['Hey, the new build is ready for review. Could you take a look before the 3 pm sync?', 'On it, thanks.'],
-  email: ['Hi Sam,', 'Thanks for sending the proposal over. I had a read and it looks great. Could we find 30 minutes next week to go through the budget?', 'Best,', 'Jordan'],
-  other: ['Ideas for the weekend: visit the farmers market, finish the bookshelf, and call grandma.'],
+  personal: ['Running ten minutes late. Grab us a table by the window?', 'Will do, no rush.'],
+  work: ['The draft deck is in the shared folder. Can you check the numbers on slide 4 before noon?', 'Looking now.'],
+  email: ['Hi Sam,', 'I went through the proposal this morning and I like the direction. Do you have half an hour on Tuesday to walk me through the costs?', 'Thanks,', 'Jordan'],
+  other: ['Weekend list: fix the gate, return the library books, and bake bread for Sunday.'],
 };
 
 export function styleText(t: string, style: string) {
@@ -47,15 +47,15 @@ export default function Style() {
         <Tabs
           style={{ marginBottom: 0 }}
           tabs={[
-            { id: 'personal', label: 'Personal messages' },
-            { id: 'work', label: 'Work messages' },
+            { id: 'personal', label: 'Friends' },
+            { id: 'work', label: 'Work chat' },
             { id: 'email', label: 'Email' },
-            { id: 'other', label: 'Other' },
+            { id: 'other', label: 'Everything else' },
             {
               id: 'cleanup',
               label: (
                 <>
-                  Auto cleanup <span className="badge badge-dark">Beta</span>
+                  Clean-up <span className="badge badge-dark">Beta</span>
                 </>
               ),
             },
@@ -71,15 +71,15 @@ export default function Style() {
             <Hero
               palette="paper"
               titleSize="md"
-              title="Auto Cleanup tidies every dictation"
-              desc="Pick how much polishing happens automatically, in every app. Your original words are always kept: use “Undo AI edit” from the ⋮ menu on any dictation on Home."
+              title="How much should Dictate tidy up?"
+              desc="This level applies in every app. What you actually said is kept, so “Back to what I said” in the ⋮ menu on Home can always restore it."
             />
             <div className="cleanup-cards">
               {[
-                { id: 'None', d: 'Pastes exactly what you said (only dictionary words are fixed).', ex: 'so um I think we should move the launch to friday' },
-                { id: 'Light', d: 'Removes filler words and fixes obvious slips.', ex: 'so I think we should move the launch to friday' },
-                { id: 'Medium', d: 'Adds punctuation, casing and paragraph breaks.', ex: 'So I think we should move the launch to Friday.' },
-                { id: 'High', d: 'Rewrites rambling sentences so they read cleanly.', ex: 'Let’s move the launch to Friday.' },
+                { id: 'None', d: 'Word for word. Only dictionary spellings change.', ex: 'so um I think we should move the launch to friday' },
+                { id: 'Light', d: 'Drops ums and ahs and the odd false start.', ex: 'so I think we should move the launch to friday' },
+                { id: 'Medium', d: 'Also adds punctuation, capitals and paragraphs.', ex: 'So I think we should move the launch to Friday.' },
+                { id: 'High', d: 'Also straightens out long, wandering sentences.', ex: 'Let’s move the launch to Friday.' },
               ].map((c) => (
                 <button key={c.id} className={`cleanup-card ${level === c.id ? 'selected' : ''}`} onClick={() => setSetting('autoCleanup', c.id)}>
                   <div className="serif" style={{ fontSize: 28, lineHeight: '28px' }}>
@@ -93,7 +93,7 @@ export default function Style() {
           </>
         ) : (
           <>
-            <Hero palette="paper" titleSize="md" title={BANNER[tab]} desc="Styles change punctuation and tone only. Words you say are never added or removed." />
+            <Hero palette="paper" titleSize="md" title={BANNER[tab]} desc="A style only touches punctuation and capitals. Your words stay exactly as spoken." />
             <div className="style-cards">
               {opts.map((o) => {
                 const active = styles[tab] === o.id;

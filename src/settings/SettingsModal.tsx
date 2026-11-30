@@ -2,16 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import {
   Check,
   CircleUserRound,
+  Code,
   Copy,
-  CreditCard,
-  Hash,
   Laptop,
   Monitor,
   Moon,
   ShieldCheck,
   SlidersHorizontal,
   Sun,
-  Users,
 } from 'lucide-react';
 import { resetState, setSetting, setState, toast, useStore } from '../store';
 import { openSettings, setNav, useNav, type SettingsTab } from '../nav';
@@ -20,7 +18,7 @@ import { Confirm, Dialog, Dropdown, Switch } from '../components/ui';
 import { useCalendar } from '../native/useCalendar';
 import { toggleTheme } from '../components/Shell';
 import { native } from '../native/bridge';
-import { DEFAULT_MIC, LANGUAGES, SPEECH_ENGINES, UNLOAD_OPTIONS, type AiUsageStatus, type McpInfo, type ParakeetStatus, type WhisperStatus } from '../shared/ipc';
+import { DEFAULT_MIC, LANGUAGES, micSetting, SPEECH_ENGINES, UNLOAD_OPTIONS, type AiUsageStatus, type McpInfo, type ParakeetStatus, type WhisperStatus } from '../shared/ipc';
 import { BUDGETS, FEATURE_LABEL, FEATURE_SWITCHES, MODEL_IDS, MODEL_NAMES, MODEL_SETTINGS, usd, type AiFeature, type ModelName } from '../shared/aiUsage';
 import { demoData } from '../seed';
 import { useShortcutLabel } from './ShortcutsEditor';
@@ -29,15 +27,13 @@ const APP_TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
   { id: 'general', label: 'General', icon: <SlidersHorizontal size={18} /> },
   { id: 'system', label: 'System', icon: <Laptop size={18} /> },
   { id: 'notetaker', label: 'Notetaker', icon: <NotetakerIcon size={18} /> },
-  { id: 'vibe', label: 'Vibe coding', icon: <Hash size={18} /> },
-  { id: 'connectors', label: 'Connectors', icon: <ConnectorsIcon size={18} /> },
+  { id: 'code', label: 'Code editors', icon: <Code size={18} /> },
+  { id: 'connectors', label: 'Calendars', icon: <ConnectorsIcon size={18} /> },
   { id: 'mcp', label: 'MCP', icon: <McpIcon size={18} /> },
 ];
 const ACCOUNT_TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
-  { id: 'account', label: 'Account', icon: <CircleUserRound size={18} /> },
-  { id: 'team', label: 'Team', icon: <Users size={18} /> },
-  { id: 'billing', label: 'Plans and Billing', icon: <CreditCard size={18} /> },
-  { id: 'privacy', label: 'Data and Privacy', icon: <ShieldCheck size={18} /> },
+  { id: 'account', label: 'Profile and Claude', icon: <CircleUserRound size={18} /> },
+  { id: 'privacy', label: 'Your data', icon: <ShieldCheck size={18} /> },
 ];
 
 export default function SettingsModal() {
@@ -53,7 +49,7 @@ export default function SettingsModal() {
       <div className="settings" role="dialog" aria-modal="true" aria-label="Settings" data-testid="settings-modal">
         <aside className="set-side">
           <div className="set-top">
-            <div className="set-group caps">Settings</div>
+            <div className="set-group caps">App</div>
             {APP_TABS.map((t) => (
               <button key={t.id} className={`nav-item set-item ${tab === t.id ? 'active' : ''}`} onClick={() => openSettings(t.id)}>
                 {t.icon}
@@ -61,7 +57,7 @@ export default function SettingsModal() {
               </button>
             ))}
             <div className="side-divider" style={{ margin: '6px 0' }} />
-            <div className="set-group caps">Account</div>
+            <div className="set-group caps">You</div>
             {ACCOUNT_TABS.map((t) => (
               <button key={t.id} className={`nav-item set-item ${tab === t.id ? 'active' : ''}`} onClick={() => openSettings(t.id)}>
                 {t.icon}
@@ -78,12 +74,10 @@ export default function SettingsModal() {
           {tab === 'general' && <General />}
           {tab === 'system' && <System />}
           {tab === 'notetaker' && <NotetakerSettings />}
-          {tab === 'vibe' && <Vibe />}
+          {tab === 'code' && <CodeEditors />}
           {tab === 'connectors' && <Connectors />}
           {tab === 'mcp' && <Mcp />}
           {tab === 'account' && <Account />}
-          {tab === 'team' && <Team />}
-          {tab === 'billing' && <Billing />}
           {tab === 'privacy' && <Privacy />}
         </div>
       </div>
@@ -172,10 +166,10 @@ function General() {
           desc={
             ptt ? (
               <>
-                Hold <span className="key-inline">{ptt}</span> and speak, let go to paste.
+                Hold <span className="key-inline">{ptt}</span> while you talk. The text lands when you let go.
               </>
             ) : (
-              'No push-to-talk key set.'
+              'No hold-to-dictate key yet.'
             )
           }
         >
@@ -188,10 +182,10 @@ function General() {
           desc={
             hands ? (
               <>
-                Press <span className="key-inline">{hands}</span> anywhere to start, press again to paste.
+                Tap <span className="key-inline">{hands}</span> to start listening, tap it again to paste.
               </>
             ) : (
-              'No hands-free shortcut set.'
+              'No hands-free key yet.'
             )
           }
         >
@@ -199,12 +193,12 @@ function General() {
             Change
           </button>
         </Row>
-        <Row label="Microphone" desc={s.microphone as string}>
+        <Row label="Microphone" desc={micSetting(s.microphone)}>
           <button className="btn btn-secondary set-btn" onClick={() => setDlg('mic')}>
             Change
           </button>
         </Row>
-        <Row label="My languages" desc={`${s.language as string} · used for speech recognition`}>
+        <Row label="Spoken language" desc={`${s.language as string} · what the speech engine listens for`}>
           <button className="btn btn-secondary set-btn" onClick={() => setDlg('lang')}>
             Change
           </button>
@@ -233,7 +227,7 @@ function General() {
       </Card>
       {dlg === 'mic' && <MicDialog onClose={() => setDlg(null)} />}
       {dlg === 'lang' && (
-        <PickDialog title="Languages" sub="Select the language you speak for better accuracy." options={LANGUAGES} value={s.language as string} onPick={(v) => setSetting('language', v)} onClose={() => setDlg(null)} />
+        <PickDialog title="Spoken language" sub="Pick the language you dictate in. Recognition is more accurate when it knows." options={LANGUAGES} value={s.language as string} onPick={(v) => setSetting('language', v)} onClose={() => setDlg(null)} />
       )}
     </Page>
   );
@@ -347,12 +341,12 @@ function FocusApps() {
     setSetting('focusApps', next.join('\n'));
   };
   return (
-    <Row label="Apps to hide" desc={chosen.length ? chosen.join(', ') : 'No apps chosen yet'}>
+    <Row label="Your list" desc={chosen.length ? chosen.join(', ') : 'Nothing on it yet'}>
       <button className="btn btn-secondary set-btn" onClick={() => setOpen(true)} disabled={!native}>
         Choose
       </button>
       {open && (
-        <Dialog title="Apps to hide" subtitle="While Focus Mode is on, these apps are hidden as soon as they come to the front." onClose={() => setOpen(false)} width={460}>
+        <Dialog title="Apps to hide" subtitle="With the blocker on, Dictate hides these apps whenever one comes forward." onClose={() => setOpen(false)} width={460}>
           <div className="pick-list">
             {[...new Set([...chosen, ...apps])].sort((a, b) => a.localeCompare(b)).map((o) => (
               <button key={o} className={`menu-item ${chosen.includes(o) ? 'selected' : ''}`} onClick={() => toggle(o)}>
@@ -390,7 +384,7 @@ function PickDialog({ title, sub, options, value, onPick, onClose }: { title: st
 }
 
 function MicDialog({ onClose }: { onClose: () => void }) {
-  const cur = useStore((s) => s.settings.microphone as string);
+  const cur = useStore((s) => micSetting(s.settings.microphone));
   const [devices, setDevices] = useState<string[]>([DEFAULT_MIC]);
   useEffect(() => {
     if (native) {
@@ -408,7 +402,7 @@ function MicDialog({ onClose }: { onClose: () => void }) {
   return (
     <PickDialog
       title="Microphone"
-      sub="Used for dictation and Notetaker. “Built-in mic” follows the macOS default input."
+      sub="Dictation and meeting recording both use this. “System default input” follows whatever macOS has set as input."
       options={devices}
       value={cur}
       onPick={(v) => setSetting('microphone', v)}
@@ -424,33 +418,33 @@ function System() {
   const [pick, setPick] = useState(false);
   return (
     <Page title="System">
-      <Section title="App settings">
+      <Section title="Startup and pill">
         <Card>
-          <Toggle k="launchAtLogin" label="Launch app at login" desc="Starts in the menu bar when you log in" />
-          <Toggle k="showFlowBar" label="Show Flow Bar at all times" desc="When off, the Flow Bar only appears while you dictate" />
-          <Row label="Flow Bar position" desc="Where the Flow Bar sits on screen. You can also right-click the bar to move it.">
+          <Toggle k="launchAtLogin" label="Open when I log in" desc="Dictate starts quietly in the menu bar" />
+          <Toggle k="showFlowBar" label="Keep the pill on screen" desc="Off: the pill only shows up while you are dictating" />
+          <Row label="Pill position" desc="Which screen edge the pill sits on. Right-clicking the pill moves it too.">
             <Select k="flowBarDock" options={['Bottom', 'Top', 'Left', 'Right']} width={165} />
           </Row>
-          <Toggle k="showInDock" label="Show app in dock" desc="When off, Dictate lives in the menu bar while its windows are closed" />
+          <Toggle k="showInDock" label="Dock icon" desc="Off: with its windows closed, Dictate is only in the menu bar" />
         </Card>
       </Section>
-      <Section title="Sound">
+      <Section title="Sounds">
         <Card>
-          <Toggle k="dictationSounds" label="Dictation sounds" desc="A sound when dictation starts and stops (off: the bar's animation shows it)" />
-          <Toggle k="sounds" label="Notetaker and notification sounds" />
-          <Row label="Sound style" desc="Plays a sample when you pick one">
+          <Toggle k="dictationSounds" label="Start and stop sounds" desc="A short cue as dictation begins and ends. Off: watch the pill instead" />
+          <Toggle k="sounds" label="Meeting and alert sounds" />
+          <Row label="Sound set" desc="You hear a sample when you choose one">
             <Select k="soundStyle" options={['Bell', 'Soft', 'Click', 'Chime']} width={165} />
           </Row>
-          <Toggle k="muteWhileDictating" label="Mute all audio while dictating" desc="Mutes your Mac's output while you speak and restores it afterwards" />
+          <Toggle k="muteWhileDictating" label="Silence the Mac while I talk" desc="Output volume drops to zero during dictation and comes back after" />
         </Card>
       </Section>
-      <Section title="Notifications">
+      <Section title="Alerts">
         <Card>
-          <Toggle k="suggestions" label="Suggestions" desc="Tips for getting set up and getting more out of Dictate." />
-          <Toggle k="announcements" label="Announcements" desc="New features after an update" />
-          <Toggle k="milestones" label="Milestones" desc="Word-count milestones and streaks" />
+          <Toggle k="suggestions" label="Tips" desc="Setup hints and small ideas for using Dictate" />
+          <Toggle k="announcements" label="What changed" desc="A note about new features after an update" />
+          <Toggle k="milestones" label="Word counts and streaks" desc="A note when you pass a word count or keep a streak going" />
           {native && (
-            <Row label="Test notifications" desc="macOS asks once whether Dictate may show notifications">
+            <Row label="Try an alert" desc="The first time, macOS asks if Dictate may show alerts">
               <button className="btn btn-secondary set-btn" onClick={() => native!.invoke('notify:test')}>
                 Send test
               </button>
@@ -458,57 +452,57 @@ function System() {
           )}
         </Card>
       </Section>
-      <Section title="Scratchpad">
+      <Section title="Quick notes">
         <Card>
-          <Row label="Scratchpad open behavior" desc={scratch}>
+          <Row label="When Quick notes opens" desc={scratch}>
             <button className="btn btn-secondary set-btn" onClick={() => setPick(true)}>
-              Customize
+              Change
             </button>
           </Row>
         </Card>
       </Section>
-      <Section title="Extras">
+      <Section title="More">
         <Card>
-          <Toggle k="autoAddDictionary" label="Auto-add to dictionary" desc="When you correct a word in a transcript on Home, the correction is added to your dictionary" />
-          <Toggle k="autoLearn" label="Learn from my edits" desc="When you fix a name or term right after dictating it into an app, Dictate adds the corrected spelling to your dictionary. Password fields are never read." />
-          <Toggle k="offerNewMic" label="Offer to switch to a new microphone" desc="When a microphone is plugged in or connects, the Flow Bar offers to use it" />
-          <Toggle k="creatorMode" label="Creator mode" desc='Show "Dictating with Dictate" on the Flow Bar while you dictate' />
-          <Toggle k="stackedMessages" label="Stacked messages (experimental)" desc="In chat apps, each sentence of a dictation is sent as its own message" />
-          <Toggle k="emailSignature" label="Email signature" desc='Add "Spoken with Dictate" under emails you dictate' />
+          <Toggle k="autoAddDictionary" label="Save my fixes as words" desc="Fixing a word in a dictation on Home also puts the fixed spelling in your dictionary" />
+          <Toggle k="autoLearn" label="Notice fixes in other apps" desc="Correct a name or term just after you dictate it into an app and Dictate remembers the right spelling. Password fields are never read." />
+          <Toggle k="offerNewMic" label="Ask about new microphones" desc="When a mic is plugged in or pairs, the pill asks whether to use it" />
+          <Toggle k="creatorMode" label="Show a Dictate badge" desc='Puts "Dictating with Dictate" on the pill, handy for screen recordings' />
+          <Toggle k="stackedMessages" label="Send sentences separately (experimental)" desc="Chat apps get one message per sentence instead of one long one" />
+          <Toggle k="emailSignature" label="Sign dictated emails" desc='Ends emails you dictate with "Spoken with Dictate"' />
           <Row
-            label="Smart Formatting"
+            label="Formatting"
             desc={
               <>
-                Smart Formatting now lives in the{' '}
+                Formatting options are on the Style page, under{' '}
                 <button className="link" onClick={() => setNav({ settings: null, page: 'style', styleTab: 'cleanup' })}>
-                  Auto Cleanup
-                </button>{' '}
-                tab.
+                  Clean-up
+                </button>
+                .
               </>
             }
           />
         </Card>
       </Section>
-      <Section title="Focus Mode">
+      <Section title="Distraction blocker">
         <Card>
-          <Toggle k="focusMode" label="Focus Mode" desc="Hides distracting apps whenever they come to the front" />
+          <Toggle k="focusMode" label="Hide distracting apps" desc="Apps on your list are hidden the moment they come to the front" />
           <FocusApps />
         </Card>
       </Section>
-      <Section title="Data">
+      <Section title="Start over">
         <Card>
-          <Row label="Reset app" desc="Deletes all Dictate data on this Mac (history, notes, dictionary, settings, API key), then restarts.">
+          <Row label="Erase and restart" desc="Wipes everything Dictate keeps on this Mac (history, notes, dictionary, settings, API key) and relaunches.">
             <button className="btn btn-secondary set-btn" onClick={() => setReset(true)}>
-              Reset &amp; restart
+              Erase
             </button>
           </Row>
         </Card>
       </Section>
       {reset && (
         <Confirm
-          title="Reset and restart?"
-          subtitle="Everything Dictate stored on this Mac is deleted, including your Anthropic API key. This cannot be undone."
-          confirm="Reset & restart"
+          title="Erase Dictate and restart?"
+          subtitle="All of Dictate's data on this Mac goes, your Anthropic API key too. There is no undo."
+          confirm="Erase and restart"
           onClose={() => setReset(false)}
           onConfirm={() => {
             if (native) native.invoke('store:reset');
@@ -521,8 +515,8 @@ function System() {
       )}
       {pick && (
         <PickDialog
-          title="Scratchpad open behavior"
-          sub="What Scratchpad shows when you open it."
+          title="When Quick notes opens"
+          sub="Choose what you see first."
           options={['Resume last note', 'Start a new note', 'Show all notes']}
           value={scratch}
           onPick={(v) => setSetting('scratchpadOpen', v)}
@@ -540,68 +534,68 @@ function NotetakerSettings() {
     <Page
       title="Notetaker"
     >
-      <Section title="Meeting detection">
+      <Section title="Calendar">
         <Card>
-          <Row label="Notify before scheduled meetings start" desc="A macOS notification before a meeting on your calendar starts">
+          <Row label="Heads-up before a meeting" desc="An alert shortly before a calendar meeting begins">
             <Select k="notifyBefore" options={['Off', '15 sec', '1 min', '5 min']} />
           </Row>
-          <Toggle k="showNextMeeting" label="Show your next meeting in the menu bar" desc="Shows the meeting name and a countdown next to the menu bar icon. Turn it off to keep just the icon." />
-          <Toggle k="autoStartNotetaker" label="Start Notetaker automatically" desc="Start Notetaker when a meeting on your calendar begins" />
-          <Row label="Maximum recording length" desc="Notetaker stops at this length, with a notification a minute before">
+          <Toggle k="showNextMeeting" label="Next meeting next to the icon" desc="The menu bar shows its name and how long until it starts. Off: just the icon." />
+          <Toggle k="autoStartNotetaker" label="Record calendar meetings on their own" desc="Recording begins when a meeting on your calendar starts" />
+          <Row label="Longest recording" desc="Recording ends here, with an alert one minute ahead">
             <Select k="maxRecording" options={['30 min', '1 hour', '2 hours', '4 hours']} />
           </Row>
-          <Toggle k="stopWhenCallEnds" label="Stop Notetaker when a call ends" desc="Stops after 3 minutes without anyone speaking" />
+          <Toggle k="stopWhenCallEnds" label="End on silence" desc="Recording ends after 3 quiet minutes" />
         </Card>
       </Section>
-      <Section title="While Notetaker is active">
+      <Section title="While recording">
         <Card>
-          <Toggle k="hideInCapture" label="Don't show the Flow Bar in screen capture" desc="The Flow Bar stays out of screenshots and screen shares (at all times, not only while Notetaker records)." />
+          <Toggle k="hideInCapture" label="Keep the pill out of screen shares" desc="Screenshots and shared screens never show the pill, whether or not a meeting is recording." />
           <Row
-            label="Keyboard shortcut"
+            label="Record key"
             desc={
               key ? (
                 <>
-                  Press <b>{key}</b> to start or stop Notetaker
+                  <b>{key}</b> begins or ends a recording
                 </>
               ) : (
-                'No shortcut set'
+                'No key yet'
               )
             }
           >
             <button className="btn btn-secondary set-btn" onClick={() => setNav({ modal: 'shortcuts' })}>
-              Change shortcut
+              Change
             </button>
           </Row>
         </Card>
       </Section>
-      <Section title="Transcript">
+      <Section title="Transcripts">
         <Card>
-          <Toggle k="liveTranscript" label="Show live transcript" desc="See the words appear on the Notetaker page while it records" />
-          <Row label="Keep meeting notes" desc="Older notes and their transcripts are deleted from this Mac">
+          <Toggle k="liveTranscript" label="Words as they are heard" desc="The meeting page fills in while you record" />
+          <Row label="Keep meetings for" desc="After this, a meeting and its transcript are removed from this Mac">
             <Select k="meetingRetention" options={['Forever', '1 day', '7 days', '30 days', '90 days', '365 days']} width={165} />
           </Row>
-          <Row label="Transcribe the other side of calls" desc="Also records your Mac's sound (Zoom, Teams, Meet…) and labels it Them, so others are heard even with headphones on. macOS asks once to allow audio capture.">
-            <SwitchOn k="meetingSystemAudio" label="Transcribe the other side of calls" />
+          <Row label="Include the other people" desc="Captures the Mac's audio too (Zoom, Teams, Meet…) and marks it Them, which works with headphones on. macOS asks once for permission.">
+            <SwitchOn k="meetingSystemAudio" label="Include the other people" />
           </Row>
         </Card>
       </Section>
-      <p className="small muted">Notetaker records your microphone and transcribes it on this Mac. Always tell people when you are taking notes of a call.</p>
+      <p className="small muted">Your mic is recorded and transcribed on this Mac. Let people know before you record them.</p>
     </Page>
   );
 }
 
-/* ------------------------------------------------------------------ Vibe coding */
-function Vibe() {
+/* ------------------------------------------------------------------ Code editors */
+function CodeEditors() {
   return (
-    <Page title="Vibe coding">
+    <Page title="Code editors">
       <Card>
         <Toggle
           k="codeAware"
-          label="Code-aware dictation"
+          label="Literal text in editors"
           desc={
             <>
-              In code editors and terminals (VS Code, Cursor, Xcode, Zed, Windsurf, JetBrains, Terminal, iTerm, Warp) Dictate keeps your words literal: fillers are removed, but nothing is capitalised and no full stop is added, so names like{' '}
-              <code className="code-chip">index.tsx</code> or <code className="code-chip">userId</code> paste as spoken. Your Style choice is not applied there.
+              In editors and terminals (VS Code, Cursor, Xcode, Zed, Windsurf, JetBrains, Terminal, iTerm, Warp) only filler words are dropped. No capitals, no full stop, no Style, so{' '}
+              <code className="code-chip">index.tsx</code> or <code className="code-chip">userId</code> come out exactly as said.
             </>
           }
         />
@@ -621,11 +615,6 @@ const CAL = [
   { k: 'connected_gcal', name: 'Google Calendar', l: 'G', c: '#7aa7e0' },
   { k: 'connected_outlook', name: 'Outlook Calendar', l: 'O', c: '#6f9bd1' },
 ];
-const SOON = [
-  { name: 'Slack', l: 'S', c: '#b48ac0', d: 'Context from messages, folded into your summaries and briefs' },
-  { name: 'Gmail', l: 'M', c: '#d98b80', d: 'Bring context from your emails into Ask Anything and summaries' },
-  { name: 'Notion', l: 'N', c: '#8a8780', d: 'Links to docs and relevant context in summaries and briefs' },
-];
 function Connectors() {
   const s = useStore((st) => st.settings);
   const [cal, refresh] = useCalendar();
@@ -634,19 +623,19 @@ function Connectors() {
       setSetting(k, false);
       return toast(`${name} disconnected`);
     }
-    if (!native) return toast('Calendar access needs the desktop app', { tone: 'error' });
+    if (!native) return toast('Calendars work in the desktop app only', { tone: 'error' });
     const c = await refresh(true);
     if (c?.status === 'authorized') {
       setSetting(k, true);
       setState((st) => ({ checklist: { ...st.checklist, calendar: true } }));
       toast(`${name} connected · ${c.events.length} event${c.events.length === 1 ? '' : 's'} this week`);
     } else {
-      toast('Allow Dictate to access your calendars in System Settings › Privacy & Security › Calendars', { tone: 'error' });
+      toast('Turn on Dictate under System Settings › Privacy & Security › Calendars', { tone: 'error' });
       native.invoke('access:open', { pane: 'calendar' });
     }
   };
   return (
-    <Page title="Connectors" desc="Connecting your apps helps Dictate give you accurate reminders, summaries, and briefs">
+    <Page title="Calendars" desc="With a calendar linked, Dictate can remind you of meetings and name their notes.">
       {CAL.map((c) => (
         <div className="conn-card" key={c.k}>
           <div className="set-text">
@@ -655,8 +644,8 @@ function Connectors() {
               {c.name}
             </div>
             <div className="set-row-desc">
-              Reads meetings from the macOS Calendar app on this Mac. Add your {c.name.split(' ')[0]} account in System Settings › Internet Accounts if it is not there yet.
-              {s[c.k] && cal?.status === 'denied' && <span style={{ color: 'var(--destructive)' }}> Calendar access is turned off.</span>}
+              Uses the meetings in the Calendar app on this Mac. If your {c.name.split(' ')[0]} account is missing, add it under System Settings › Internet Accounts.
+              {s[c.k] && cal?.status === 'denied' && <span style={{ color: 'var(--destructive)' }}> Dictate is not allowed to read calendars right now.</span>}
             </div>
           </div>
           <div className="set-controls">
@@ -672,31 +661,15 @@ function Connectors() {
           </div>
         </div>
       ))}
-      {SOON.map((c) => (
-        <div className="conn-card" key={c.name}>
-          <div className="set-text">
-            <div className="set-label row-gap" style={{ gap: 10 }}>
-              <Logo l={c.l} c={c.c} />
-              {c.name} <span className="badge">Coming soon</span>
-            </div>
-            <div className="set-row-desc">{c.d}</div>
-          </div>
-          <div className="set-controls">
-            <button className="btn btn-outline conn-btn" disabled>
-              Coming soon
-            </button>
-          </div>
-        </div>
-      ))}
       <div className="conn-footer">
         <span className="orb-stack">
           <Logo l="A" c="#e3a58c" />
           <Logo l="C" c="#9fb8ad" />
           <Logo l="G" c="#a9b6e3" />
         </span>
-        <span style={{ flex: 1 }}>Give your AI access to your meeting transcripts and notes</span>
+        <span style={{ flex: 1 }}>Want Claude or another assistant to read your meetings?</span>
         <button className="btn btn-outline conn-btn" onClick={() => openSettings('mcp')}>
-          Go to MCP
+          Set up MCP
         </button>
       </div>
     </Page>
@@ -728,17 +701,17 @@ function Mcp() {
     load();
   }, []);
   const others = [
-    { n: 'Cursor', l: 'C', c: '#8a8780', how: 'Settings › MCP › Add new MCP server, type “command”, and paste the command below.' },
-    { n: 'ChatGPT', l: 'G', c: '#9fb8ad', how: 'ChatGPT connectors need a public URL; use the local URL only with apps on this Mac that support local MCP servers.' },
+    { n: 'Cursor', l: 'C', c: '#8a8780', how: 'In Settings › MCP, add a server of type “command” and paste the command shown below.' },
+    { n: 'ChatGPT', l: 'G', c: '#9fb8ad', how: 'ChatGPT connectors only accept public URLs, so the local one below will not work there.' },
   ];
   if (!native)
     return (
-      <Page title="MCP" desc="Sync Notetaker with your favourite AI apps.">
-        <p className="muted">The MCP server runs inside the Dictate desktop app.</p>
+      <Page title="MCP" desc="Share meeting notes with AI apps on this Mac.">
+        <p className="muted">Open the desktop app to use the MCP server.</p>
       </Page>
     );
   return (
-    <Page title="MCP" desc="Let your AI apps read your Notetaker meeting notes and transcripts through a local MCP server on this Mac. It never exposes your dictations.">
+    <Page title="MCP" desc="A small MCP server on this Mac lets AI apps read your meeting notes and transcripts. Dictations stay private.">
       <div className="conn-card">
         <div className="set-text">
           <div className="set-label row-gap" style={{ gap: 10 }}>
@@ -746,7 +719,7 @@ function Mcp() {
             Claude Desktop
           </div>
           <div className="set-row-desc">
-            {info?.added ? 'Added. Restart Claude Desktop, then ask it about your meetings.' : info?.claudeInstalled === false ? 'Claude Desktop does not seem to be installed.' : 'Adds Dictate to Claude Desktop\'s MCP config after you confirm.'}
+            {info?.added ? 'Done. Quit and reopen Claude Desktop, then ask about a meeting.' : info?.claudeInstalled === false ? 'Claude Desktop was not found on this Mac.' : 'Writes Dictate into Claude Desktop\'s MCP config once you confirm.'}
           </div>
         </div>
         <button
@@ -756,8 +729,8 @@ function Mcp() {
             const r = await native!.invoke('mcp:addClaude');
             if (r.ok) {
               setState((s) => ({ checklist: { ...s.checklist, mcp: true } }));
-              toast('Added to Claude. Restart Claude Desktop to use it.');
-            } else if (!r.cancelled) toast(r.error ?? 'Could not add to Claude', { tone: 'error' });
+              toast('Dictate is in Claude Desktop now. Reopen Claude to use it.');
+            } else if (!r.cancelled) toast(r.error ?? 'Claude Desktop config could not be updated', { tone: 'error' });
             load();
           }}
         >
@@ -766,7 +739,7 @@ function Mcp() {
               <Check size={16} /> Added
             </>
           ) : (
-            'Add to Claude'
+            'Connect'
           )}
         </button>
       </div>
@@ -782,14 +755,14 @@ function Mcp() {
         </div>
       ))}
       <h3 className="set-section-title" style={{ fontWeight: 550 }}>
-        All other apps:
+        Anything else
       </h3>
       <div className="conn-card mcp-steps">
-        <span className="set-label">Local command (stdio), works while Dictate is closed</span>
+        <span className="set-label">Command (stdio): works even when Dictate is not running</span>
         <CopyField value={info?.command ?? ''} label="Command" />
-        <span className="set-label">Local URL (Streamable HTTP), works while Dictate is running</span>
+        <span className="set-label">URL (Streamable HTTP): needs Dictate to be open</span>
         <CopyField value={info?.url ?? ''} label="URL" />
-        <span className="small muted">The URL contains a private token. Only share it with apps on this Mac. Tools: list_meetings, get_meeting, search_meetings.</span>
+        <span className="small muted">The URL carries a secret token, so keep it on this Mac. Tools: list_meetings, get_meeting, search_meetings.</span>
       </div>
     </Page>
   );
@@ -808,7 +781,7 @@ function AiKey() {
   if (!native)
     return (
       <Card>
-        <Row label="Claude" desc="Claude features run in the Dictate desktop app." />
+        <Row label="Claude" desc="Open the desktop app to use Claude." />
       </Card>
     );
   const test = async () => {
@@ -826,10 +799,10 @@ function AiKey() {
           desc={
             status?.hasKey ? (
               <>
-                Saved in your macOS Keychain ({status.hint}). Choose which model each feature uses, and a monthly budget, below.
+                Stored in your Keychain ({status.hint}). Pick models and a monthly budget further down.
               </>
             ) : (
-              <>Paste a key from console.anthropic.com. It is encrypted with your Keychain and never leaves the app except to call Claude.</>
+              <>Get a key at console.anthropic.com and paste it here. Your Keychain encrypts it, and it is only ever sent to Anthropic.</>
             )
           }
         >
@@ -844,7 +817,7 @@ function AiKey() {
                   await native!.invoke('ai:clearKey');
                   setResult(null);
                   load();
-                  toast('API key removed');
+                  toast('Key deleted');
                 }}
               >
                 Remove
@@ -873,7 +846,7 @@ function AiKey() {
                 const r = await native!.invoke('ai:setKey', { key });
                 setBusy(false);
                 setKey('');
-                if (!r.ok) return setResult({ ok: false, text: r.error ?? 'Could not save the key' });
+                if (!r.ok) return setResult({ ok: false, text: r.error ?? 'The key was not saved' });
                 await load();
                 await test();
               }}
@@ -882,7 +855,7 @@ function AiKey() {
             </button>
           </div>
         )}
-        <Toggle k="aiCleanup" label="Clean up dictation with Claude" desc="Off by default. Uses your Auto Cleanup level and Style choices, but never delays a paste by more than 0.9 s: if Claude is slower, the instant on-device clean-up is pasted." />
+        <Toggle k="aiCleanup" label="Polish dictation with Claude" desc="Off unless you turn it on. Follows your clean-up level and Style. A paste never waits more than 0.9 s: if Claude is late, the on-device version goes in." />
         {result && (
           <div className="set-row">
             <span className="small" style={{ color: result.ok ? 'var(--success, inherit)' : 'var(--destructive)' }}>
@@ -893,7 +866,7 @@ function AiKey() {
         )}
         {status && !status.encryption && (
           <div className="set-row">
-            <span className="small" style={{ color: 'var(--destructive)' }}>Secure storage is unavailable, so a key cannot be saved.</span>
+            <span className="small" style={{ color: 'var(--destructive)' }}>The Keychain is not available, so there is nowhere safe to keep a key.</span>
           </div>
         )}
       </Card>
@@ -971,7 +944,7 @@ function AiSpending() {
               <Dropdown value={(settings[r.key] as ModelName) || r.def} options={MODEL_NAMES} onChange={(x) => setSetting(r.key, x)} width={140} />
             </Row>
           ))}
-          <Row label="Dictation polish" desc="Always Haiku 5.5: it has to answer in under 0.9 s. Turn it on or off with “Clean up dictation with Claude” above." />
+          <Row label="Dictation polish" desc="Always Haiku 5.5, since it must reply within 0.9 s. Switch it with “Polish dictation with Claude” above." />
           <div className="set-row">
             <span className="small muted">Per million tokens, input / output: Haiku 5.5 $0.10 / $0.50 · Sonnet 5.5 $2 / $10 · Opus 5.5 $4 / $20.</span>
           </div>
@@ -996,9 +969,9 @@ function Account() {
   const [last, setLast] = useState(user.lastName);
   const [email, setEmail] = useState(user.email);
   return (
-    <Page title="Account" desc="Dictate runs locally: there is no online account. Your name is only used on this Mac.">
+    <Page title="Profile and Claude" desc="No sign-in, no online account. Your name stays on this Mac.">
       <Card>
-        <Row label="Profile picture" desc="Your initials">
+        <Row label="Avatar" desc="Made from your initials">
           <span className="avatar-lg">{((first[0] ?? '') + (last[0] ?? '')).toUpperCase() || '·'}</span>
         </Row>
         <div className="set-row" style={{ gap: 12 }}>
@@ -1013,7 +986,7 @@ function Account() {
         </div>
         <div className="set-row" style={{ gap: 12 }}>
           <label className="tf-field" style={{ flex: 1 }}>
-            <span className="set-label">Email (optional). Snippets can insert it with {'{email}'}, and your name with {'{name}'}</span>
+            <span className="set-label">Email (optional). Use {'{email}'} and {'{name}'} inside snippets</span>
             <input className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
         </div>
@@ -1021,9 +994,9 @@ function Account() {
           <button
             className="btn btn-primary"
             onClick={() => {
-              if (!first.trim()) return toast("First name can't be empty", { tone: 'error' });
+              if (!first.trim()) return toast('Add a first name', { tone: 'error' });
               setState({ user: { firstName: first.trim(), lastName: last.trim(), email: email.trim() } });
-              toast('Profile updated');
+              toast('Saved');
             }}
           >
             Save
@@ -1036,58 +1009,19 @@ function Account() {
   );
 }
 
-function Team() {
-  return (
-    <Page title="Team" desc="Share dictionary words and snippets with the people you work with.">
-      <div className="empty-container">
-        <b>Teams are not available in the local build</b>
-        <span className="muted">Everything stays on this Mac. To share words or snippets, export your data from Data and Privacy.</span>
-      </div>
-    </Page>
-  );
-}
-
-function Billing() {
-  return (
-    <Page title="Plans and Billing">
-      <div className="plan-current">
-        <div>
-          <div className="set-label">Local plan — all features included</div>
-          <div className="set-row-desc">Dictate has no subscription. Claude features use your own Anthropic API key and are billed by Anthropic to that key.</div>
-        </div>
-        <button className="btn btn-secondary set-btn" onClick={() => openSettings('account')}>
-          API key
-        </button>
-      </div>
-      <div className="plans">
-        <div className="plan current">
-          <div className="set-label">Included</div>
-          <ul>
-            {['Unlimited dictation, on-device speech recognition', 'Dictionary, snippets, styles and Scratchpad', 'Notetaker with live transcripts', 'Transforms, summaries and Ask (with your Claude key)', 'Local MCP server for your meeting notes'].map((x) => (
-              <li key={x}>
-                <Check size={14} /> {x}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </Page>
-  );
-}
-
 function Privacy() {
   const [del, setDel] = useState(false);
   const hasDemo = useStore((s) => s.meetings.some((m) => m.demo) || s.history.some((h) => h.id.startsWith('demo-')));
   return (
-    <Page title="Data and Privacy">
+    <Page title="Your data">
       <Card>
-        <Toggle k="contextAwareness" label="Context awareness" desc="Check which app you are dictating into, to pick its Style and show usage by app" />
-        <Row label="Local data storage" desc="History and dictation audio stay on this Mac. “Never store” keeps transcripts but no audio.">
+        <Toggle k="contextAwareness" label="Notice the current app" desc="Lets Dictate apply each app's Style and count usage per app" />
+        <Row label="Keep history" desc="History and audio never leave this Mac. “Never store” keeps the text and drops the audio.">
           <Select k="localStorage" options={['Store normally', 'Auto-delete after 30 days', 'Never store']} width={220} />
         </Row>
       </Card>
       <Card>
-        <Row label="Export all data" desc="Save everything Dictate stores (history, notes, meetings, dictionary, settings) as JSON. Your API key is not included.">
+        <Row label="Export" desc="A JSON copy of your history, notes, meetings, dictionary and settings. The API key is left out.">
           <button
             className="btn btn-secondary set-btn"
             onClick={async () => {
@@ -1105,12 +1039,12 @@ function Privacy() {
             Export
           </button>
         </Row>
-        <Row label="Delete all data" desc="Removes your history, audio, notes, meetings, chats, dictionary and snippets. Settings and your API key stay.">
+        <Row label="Clear my data" desc="Wipes history, audio, notes, meetings, chats, dictionary and snippets. Settings and the API key are kept.">
           <button className="btn btn-destructive" onClick={() => setDel(true)}>
             Delete
           </button>
         </Row>
-        <Row label={hasDemo ? 'Remove demo data' : 'Load demo data'} desc="Sample dictations, meetings, words and snippets to explore the app. They are marked as demo and never shared over MCP.">
+        <Row label={hasDemo ? 'Remove sample data' : 'Add sample data'} desc="Example dictations, meetings, words and snippets to try things out. Marked as samples and kept out of MCP.">
           <button
             className="btn btn-secondary set-btn"
             onClick={() => {
@@ -1121,28 +1055,28 @@ function Privacy() {
                   dictionary: s.dictionary.filter((d) => !d.id.startsWith('demo-')),
                   snippets: s.snippets.filter((x) => !x.id.startsWith('demo-')),
                 }));
-                return toast('Demo data removed');
+                return toast('Samples removed');
               }
               const d = demoData();
               setState((s) => ({ history: [...s.history, ...d.history], meetings: [...s.meetings, ...d.meetings], dictionary: [...s.dictionary, ...d.dictionary], snippets: [...s.snippets, ...d.snippets] }));
-              toast('Demo data loaded');
+              toast('Samples added');
             }}
           >
-            {hasDemo ? 'Remove' : 'Load'}
+            {hasDemo ? 'Remove' : 'Add'}
           </button>
         </Row>
       </Card>
       <p className="small muted row-gap" style={{ gap: 6 }}>
-        <Monitor size={14} /> Speech is recognised on this Mac. Text only leaves it when you use Claude features with your own API key.
+        <Monitor size={14} /> Speech is turned into text on this Mac. Text goes out only for Claude features, using your own key.
       </p>
       {del && (
         <Confirm
-          title="Delete all data?"
-          subtitle="Your dictation history, audio, notes, meetings, chats, dictionary and snippets will be removed from this Mac."
+          title="Clear your data?"
+          subtitle="History, audio, notes, meetings, chats, dictionary and snippets are erased from this Mac."
           onClose={() => setDel(false)}
           onConfirm={() => {
             setState({ history: [], notes: [], meetings: [], chats: [], dictionary: [], snippets: [], voiceProfile: null });
-            toast('All data deleted');
+            toast('Data cleared');
           }}
         />
       )}

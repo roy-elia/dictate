@@ -5,21 +5,19 @@ export type SettingsTab =
   | 'general'
   | 'system'
   | 'notetaker'
-  | 'vibe'
+  | 'code'
   | 'connectors'
   | 'mcp'
   | 'account'
-  | 'team'
-  | 'billing'
   | 'privacy';
 
 export interface Nav {
   page: PageId;
   settings: SettingsTab | null;
-  /** open Scratchpad editor window; null = closed, '' = new note */
+  /** open Quick notes editor window; null = closed, '' = new note */
   noteId: string | null;
   insightsTab: 'usage' | 'voice';
-  modal: null | 'help' | 'referral' | 'notifications' | 'account' | 'shortcuts';
+  modal: null | 'help' | 'notifications' | 'account' | 'shortcuts';
   /** a meeting to open on the Notetaker page (from the menu bar) */
   meeting?: string | null;
   /** open the Add dialog on Dictionary / Snippets (from the menu bar) */

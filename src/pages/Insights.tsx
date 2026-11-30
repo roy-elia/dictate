@@ -10,13 +10,13 @@ export default function Insights() {
   return (
     <PageFrame
       title="Insights"
-      maxWidth={1046}
+      maxWidth={1020}
       cta={<ShareRing color={tab === 'usage' ? 'var(--fathom)' : 'var(--violet-600)'} />}
       tabs={
         <Tabs
           tabs={[
-            { id: 'usage', label: 'Your usage' },
-            { id: 'voice', label: 'Your voice' },
+            { id: 'usage', label: 'Numbers' },
+            { id: 'voice', label: 'How you talk' },
           ]}
           value={tab}
           onChange={(t) => setNav({ insightsTab: t })}
@@ -36,7 +36,7 @@ function ShareRing({ color }: { color: string }) {
       aria-label="Share"
       onClick={() => {
         navigator.clipboard?.writeText(`My Dictate stats: ${stats.words.toLocaleString('en-US')} words dictated at ${stats.wpm} wpm, ${stats.streak} day streak.`);
-        toast('Share text copied');
+        toast('Stats copied, ready to share');
       }}
     >
       <svg viewBox="0 0 72 72" width="72" height="72">
@@ -45,7 +45,7 @@ function ShareRing({ color }: { color: string }) {
         </defs>
         <circle cx="36" cy="36" r="35" fill="var(--background)" />
         <text fill={color} fontSize="9" fontWeight="700" letterSpacing="2.2">
-          <textPath href="#ring">SHARE · SHARE · SHARE ·</textPath>
+          <textPath href="#ring">COPY STATS · COPY STATS ·</textPath>
         </text>
       </svg>
       <Share size={20} className="share-icon" />
@@ -111,34 +111,34 @@ function Usage() {
       <div className="tile">
         <div className="tile-value">{stats.wpm || '–'}</div>
         <div className="tile-sub caps">
-          Words per minute <Info tip="Words dictated divided by the time you spent speaking" />
+          Speaking speed <Info tip="Words per minute, counting only the time you were talking" />
         </div>
         <div className="gauge-wrap">
           <Gauge pct={Math.min(1, stats.wpm / 160)} />
           <div className="gauge-label">
-            <span className="muted">vs typing</span>
+            <span className="muted">faster than typing</span>
             <b>{speedup ? `${speedup.toFixed(1)}×` : '–'}</b>
           </div>
         </div>
       </div>
       <div className="tile">
         <div className="tile-value">{(stats.fixes + stats.dictFixes).toLocaleString('en-US')}</div>
-        <div className="tile-sub caps">Fixes made by Flow</div>
+        <div className="tile-sub caps">Corrections Dictate made</div>
         <div className="tile-rule" />
         <div className="fix-row">
-          <span>{stats.fixes.toLocaleString('en-US')} words cleaned up</span>
-          <Info tip='Filler words like "um", punctuation and other clean-up changes' />
+          <span>{stats.fixes.toLocaleString('en-US')} clean-up edits</span>
+          <Info tip='Dropped ums, added punctuation and similar tidying' />
         </div>
         <div className="fix-row">
-          <span>{stats.dictFixes.toLocaleString('en-US')} dictionary fixes</span>
-          <Info tip="Corrections from your dictionary and snippets" />
+          <span>{stats.dictFixes.toLocaleString('en-US')} from your word lists</span>
+          <Info tip="Spellings and expansions taken from Dictionary and Snippets" />
         </div>
       </div>
       <div className="tile span2">
         <div className="tile-head">
           <div className="tile-value">{stats.words.toLocaleString('en-US')}</div>
           {delta !== null ? (
-            <span className={`badge ${delta >= 0 ? 'badge-success' : ''}`} data-tip={`Compared to ${lastSame.toLocaleString('en-US')} words by this day last month`}>
+            <span className={`badge ${delta >= 0 ? 'badge-success' : ''}`} data-tip={`Last month at this point: ${lastSame.toLocaleString('en-US')} words`}>
               <TrendingUp size={14} style={{ marginRight: 4 }} />
               {delta >= 0 ? '+' : ''}
               {delta}% this month
@@ -147,7 +147,7 @@ function Usage() {
             <span className="badge badge-success">{thisMonth.toLocaleString('en-US')} this month</span>
           ) : null}
         </div>
-        <div className="tile-sub caps">Total words dictated</div>
+        <div className="tile-sub caps">Words spoken</div>
         <div className="tile-rule" />
         <div className="tile-head" style={{ alignItems: 'center' }}>
           <div>
@@ -162,11 +162,11 @@ function Usage() {
       </div>
       <div className="tile span2 tall">
         <div className="tile-head">
-          <div className="tile-big">Desktop usage</div>
-          <div className="caps">Total apps used | {apps}</div>
+          <div className="tile-big">Where the words went</div>
+          <div className="caps">{apps} apps</div>
         </div>
         {ok.length === 0 ? (
-          <p className="muted">Dictate into a few apps and you will see where your words go.</p>
+          <p className="muted">Once you dictate into a few apps, the split shows up here.</p>
         ) : (
           <div className="bars">
             {cats.slice(0, 6).map((c, i) => (
@@ -283,7 +283,7 @@ function Heatmap() {
           <span className="muted">Less</span>
           <span style={{ flex: 1 }} />
           <span className="cell streak lf big" />
-          <span className="muted">Current streak</span>
+          <span className="muted">This streak</span>
         </div>
       </div>
     </>
@@ -317,13 +317,13 @@ function Voice() {
   }, [history, dictionary]);
 
   const generate = async () => {
-    if (!native) return toast('Voice profiles are generated by the desktop app', { tone: 'error' });
+    if (!native) return toast('The desktop app writes the portrait', { tone: 'error' });
     setBusy(true);
     const r = await native.invoke('ai:voice');
     setBusy(false);
-    if (!r.ok || !r.profile) return toast(r.error ?? 'Could not create your voice profile', { tone: 'error' });
+    if (!r.ok || !r.profile) return toast(r.error ?? 'No portrait this time', { tone: 'error' });
     setState({ voiceProfile: r.profile });
-    toast('Voice profile updated');
+    toast('Portrait refreshed');
   };
 
   if (!profile || stats.words < VOICE_UNLOCK) {
@@ -339,20 +339,20 @@ function Voice() {
               {stats.words.toLocaleString('en-US')} of {VOICE_UNLOCK.toLocaleString('en-US')} words
             </span>
             <span className="muted row-gap" style={{ gap: 6 }}>
-              {pct < 1 ? `Your voice profile unlocks in ${(VOICE_UNLOCK - stats.words).toLocaleString('en-US')} more words` : 'Ready to create your voice profile'}
+              {pct < 1 ? `${(VOICE_UNLOCK - stats.words).toLocaleString('en-US')} more words until Claude can describe how you talk` : 'Enough words for a portrait'}
             </span>
           </div>
         </div>
         <div className="voice-hero">
           <div>
-            <h2 className="serif voice-title">{pct < 1 ? 'Still listening' : 'Meet your voice'}</h2>
-            <div className="caps">Voice profile</div>
+            <h2 className="serif voice-title">{pct < 1 ? 'Keep talking' : 'Your portrait is ready to write'}</h2>
+            <div className="caps">Speaking portrait</div>
             <p className="voice-desc">
               Once you have dictated {VOICE_UNLOCK.toLocaleString('en-US')} words, Claude reads your recent dictations and describes how you talk: your habits, your catchphrase and when you do your best thinking.
             </p>
             {pct >= 1 && (
               <button className="btn btn-primary" disabled={busy} onClick={generate} style={{ marginTop: 16 }}>
-                {busy ? 'Creating…' : 'Create my voice profile'}
+                {busy ? 'Writing…' : 'Write my portrait'}
               </button>
             )}
           </div>
@@ -373,10 +373,10 @@ function Voice() {
           <span className="muted row-gap" style={{ gap: 6 }}>
             {stats.words >= next ? (
               <button className="link" disabled={busy} onClick={generate}>
-                {busy ? 'Updating…' : 'Update now'}
+                {busy ? 'Writing…' : 'Refresh'}
               </button>
             ) : (
-              <>Next update in {(next - stats.words).toLocaleString('en-US')} more words</>
+              <>Refresh possible after {(next - stats.words).toLocaleString('en-US')} more words</>
             )}
           </span>
         </div>
@@ -384,7 +384,7 @@ function Voice() {
       <div className="voice-hero">
         <div>
           <h2 className="serif voice-title">{profile.name}</h2>
-          <div className="caps">Voice profile</div>
+          <div className="caps">Speaking portrait</div>
           <p className="voice-desc">{profile.description}</p>
         </div>
         <VoiceArt />
@@ -393,8 +393,8 @@ function Voice() {
         <div className="voice-col">
           {[
             [profile.catchphrase ? `“${profile.catchphrase}”` : '–', 'Catchphrase'],
-            [local.top ? `“${local.top}”` : '–', 'Most used word'],
-            [local.corrected ? `“${local.corrected}”` : '–', 'Most recently corrected word'],
+            [local.top ? `“${local.top}”` : '–', 'Your favourite word'],
+            [local.corrected ? `“${local.corrected}”` : '–', 'Latest word you fixed'],
           ].map(([v, l]) => (
             <div className="voice-card" key={l}>
               <div className="serif">{v}</div>
@@ -407,7 +407,7 @@ function Voice() {
             <Clock size={18} />
           </span>
           <div className="serif voice-peak">{local.peak || '–'}</div>
-          <div className="caps">Your peak time</div>
+          <div className="caps">When you talk most</div>
           <p className="voice-desc">{profile.peakDescription}</p>
         </div>
       </div>

@@ -26,25 +26,25 @@ export const PRICES: Record<string, { input: number; output: number; long?: { ab
 
 /** the user-selectable features and their defaults; polish (≤0.9 s) and the key test always use Haiku */
 export const MODEL_SETTINGS: { feature: AiFeature; key: string; label: string; desc: string; def: ModelName }[] = [
-  { feature: 'summaries', key: 'aiModelSummaries', label: 'Meeting summaries', desc: 'Notes, titles and your voice profile', def: 'Sonnet 5.5' },
-  { feature: 'transforms', key: 'aiModelTransforms', label: 'Transforms', desc: 'Rewrites, Alt+1–9 and auto-apply', def: 'Sonnet 5.5' },
-  { feature: 'ask', key: 'aiModelAsk', label: 'Questions', desc: 'Ask about meetings and “What did I miss?”', def: 'Sonnet 5.5' },
-  { feature: 'translate', key: 'aiModelTranslate', label: 'Translation', desc: 'Translate to English', def: 'Haiku 5.5' },
+  { feature: 'summaries', key: 'aiModelSummaries', label: 'Meeting summaries', desc: 'Summaries, titles and your speaking portrait', def: 'Sonnet 5.5' },
+  { feature: 'transforms', key: 'aiModelTransforms', label: 'Rewrite styles', desc: 'Rewrites on ⌥1–9 and on every dictation', def: 'Sonnet 5.5' },
+  { feature: 'ask', key: 'aiModelAsk', label: 'Questions', desc: 'Questions about meetings and “Catch me up”', def: 'Sonnet 5.5' },
+  { feature: 'translate', key: 'aiModelTranslate', label: 'Translation', desc: 'Transcripts into English', def: 'Haiku 5.5' },
 ];
 /** per-feature on/off switches (default on) */
 export const FEATURE_SWITCHES: { feature: AiFeature; key: string; label: string; desc: string }[] = [
-  { feature: 'summaries', key: 'aiUseSummaries', label: 'Meeting summaries', desc: 'Off: notes keep their transcript; no summary is written' },
-  { feature: 'translate', key: 'aiUseTranslate', label: 'Translation', desc: 'Off: the Translate to English button is hidden' },
-  { feature: 'ask', key: 'aiUseAsk', label: 'Questions', desc: 'Off: Ask and “What did I miss?” are disabled' },
-  { feature: 'transforms', key: 'aiUseTransforms', label: 'Transforms', desc: 'Off: rewrites and auto-apply are disabled' },
+  { feature: 'summaries', key: 'aiUseSummaries', label: 'Meeting summaries', desc: 'Off: meetings keep their transcript but get no summary' },
+  { feature: 'translate', key: 'aiUseTranslate', label: 'Translation', desc: 'Off: the English button on transcripts is hidden' },
+  { feature: 'ask', key: 'aiUseAsk', label: 'Questions', desc: 'Off: no questions and no “Catch me up”' },
+  { feature: 'transforms', key: 'aiUseTransforms', label: 'Rewrite styles', desc: 'Off: no rewrites, by key or on every dictation' },
 ];
 export const FEATURE_LABEL: Record<AiFeature, string> = {
   summaries: 'Summaries',
-  transforms: 'Transforms',
+  transforms: 'Rewrite styles',
   ask: 'Questions',
   translate: 'Translation',
   polish: 'Dictation polish',
-  profile: 'Voice profile',
+  profile: 'Speaking portrait',
   test: 'Key tests',
 };
 /** budget setting values; "No limit" turns the budget off */

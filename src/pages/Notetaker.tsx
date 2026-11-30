@@ -35,9 +35,9 @@ function SummaryStatus({ m }: { m: Meeting }) {
     setBusy(true);
     const r = await native.invoke('meeting:summarize', { id: m.id });
     setBusy(false);
-    if (!r.ok) toast(r.error ?? 'Could not summarise', { tone: 'error' });
+    if (!r.ok) toast(r.error ?? 'No summary this time', { tone: 'error' });
   };
-  if (m.summaryStatus === 'pending' || busy) return <p className="muted">Claude is writing the summary…</p>;
+  if (m.summaryStatus === 'pending' || busy) return <p className="muted">Summarising with Claude…</p>;
   if (m.summaryStatus === 'nokey')
     return (
       <p className="muted">
@@ -56,7 +56,7 @@ function SummaryStatus({ m }: { m: Meeting }) {
   if (m.summaryStatus === 'error')
     return (
       <p style={{ color: 'var(--destructive)' }}>
-        {m.summaryError ?? 'The summary failed.'}{' '}
+        {m.summaryError ?? 'Summarising did not work.'}{' '}
         <button className="link" onClick={regen}>
           Try again
         </button>
@@ -64,10 +64,10 @@ function SummaryStatus({ m }: { m: Meeting }) {
     );
   return (
     <>
-      <p>{m.overview || (m.transcript?.length ? 'No summary yet.' : 'Nothing was transcribed in this recording.')}</p>
+      <p>{m.overview || (m.transcript?.length ? 'Not summarised.' : 'No speech was picked up in this recording.')}</p>
       {native && !!m.transcript?.length && (
         <button className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start', marginTop: 8 }} onClick={regen}>
-          <RotateCw size={14} /> Regenerate summary
+          <RotateCw size={14} /> Summarise again
         </button>
       )}
     </>
@@ -81,7 +81,7 @@ export default function Notetaker() {
   const status = useMeetingStatus();
   const shortcut = useShortcutLabel('notetaker');
   const [cal, refreshCal] = useCalendar();
-  const [tab, setTab] = useState<'past' | 'shared' | 'folders'>('past');
+  const [tab, setTab] = useState<'past' | 'folders'>('past');
   const [sel, setSel] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -141,16 +141,16 @@ export default function Notetaker() {
   const todays = (cal?.events ?? []).filter((e) => !e.allDay && e.end > now && e.start < endOfDay);
 
   const start = async (title?: string) => {
-    if (!native) return toast('Notetaker records in the desktop app', { tone: 'error' });
+    if (!native) return toast('Recording needs the desktop app', { tone: 'error' });
     setStarting(true);
     const r = await native.invoke('meeting:start', { title });
     setStarting(false);
-    if (!r.ok) toast(r.error ?? 'Could not start Notetaker', { tone: 'error' });
+    if (!r.ok) toast(r.error ?? 'Recording did not start', { tone: 'error' });
   };
   const toggleRec = async () => {
     if (status.recording) {
       await native?.invoke('meeting:stop');
-      toast('Meeting note saved');
+      toast('Meeting saved');
       setState((s) => ({ checklist: { ...s.checklist, try: true } }));
     } else start();
   };
@@ -159,7 +159,7 @@ export default function Notetaker() {
   const submitAsk = async () => {
     const question = ask.trim();
     if (!question || streaming) return;
-    if (!native) return toast('Ask runs in the desktop app', { tone: 'error' });
+    if (!native) return toast('Questions need the desktop app', { tone: 'error' });
     setAsk('');
     setShowChats(false);
     let c: Chat = chat ?? { id: uid(), title: question.slice(0, 60), updated: Date.now(), messages: [] };
@@ -175,7 +175,7 @@ export default function Notetaker() {
     off();
     setStreaming(null);
     if (!r.ok && !text) {
-      toast(r.error ?? 'Claude could not answer', { tone: 'error' });
+      toast(r.error ?? 'No answer from Claude', { tone: 'error' });
       setState((s) => ({ chats: s.chats.map((x) => (x.id === c.id ? { ...x, messages: x.messages.slice(0, -1) } : x)).filter((x) => x.messages.length) }));
       return;
     }
@@ -189,14 +189,14 @@ export default function Notetaker() {
         <MeetingDetail m={openMeeting} onBack={() => setOpen(null)} list={list} setOpen={setOpen} onDelete={() => setDel(openMeeting.id)} recording={status.recording} />
         {del && (
           <Confirm
-            title="Delete this meeting note?"
-            subtitle="The summary and transcript will be removed from this device."
+            title="Delete this meeting?"
+            subtitle="Its summary and transcript are erased from this Mac."
             onClose={() => setDel(null)}
             onConfirm={() => {
               setState((s) => ({ meetings: s.meetings.filter((m) => m.id !== del) }));
               setOpen(null);
               setDel(null);
-              toast('Meeting deleted');
+              toast('Deleted');
             }}
           />
         )}
@@ -211,15 +211,15 @@ export default function Notetaker() {
         <header className="title-row nt-title">
           <h1>Notetaker</h1>
           <div className="row-gap">
-            <button className="icon-btn lg" data-tip="Open Notetaker settings" aria-label="Open Notetaker settings" onClick={() => openSettings('notetaker')}>
+            <button className="icon-btn lg" data-tip="Recording settings" aria-label="Recording settings" onClick={() => openSettings('notetaker')}>
               <Settings size={20} />
             </button>
             <button
               className="icon-btn lg"
-              data-tip="Import a transcript (Otter, Granola, Zoom, Teams: .txt, .vtt, .srt)"
-              aria-label="Import a transcript"
+              data-tip="Bring in a transcript from Otter, Granola, Zoom or Teams (.txt, .vtt, .srt)"
+              aria-label="Bring in a transcript"
               onClick={async () => {
-                if (!native) return toast('Import runs in the desktop app', { tone: 'error' });
+                if (!native) return toast('Importing needs the desktop app', { tone: 'error' });
                 const r = await native.invoke('meeting:import');
                 if (r.ok && r.id) setNav({ page: 'notetaker', meeting: r.id });
                 else if (r.error) toast(r.error, { tone: 'error' });
@@ -227,9 +227,9 @@ export default function Notetaker() {
             >
               <Upload size={19} />
             </button>
-            <button className={`btn ${status.recording ? 'btn-primary' : 'btn-secondary'}`} onClick={toggleRec} disabled={starting} data-tip={shortcut ? `Shortcut: ${shortcut}` : undefined}>
+            <button className={`btn ${status.recording ? 'btn-primary' : 'btn-secondary'}`} onClick={toggleRec} disabled={starting} data-tip={shortcut ? `Keys: ${shortcut}` : undefined}>
               <NotetakerIcon size={18} />
-              {status.recording ? `Stop · ${clock(elapsed)}` : starting ? 'Starting…' : 'Start Notetaker'}
+              {status.recording ? `Stop · ${clock(elapsed)}` : starting ? 'Starting…' : 'Record'}
             </button>
           </div>
         </header>
@@ -239,14 +239,14 @@ export default function Notetaker() {
               <section className="today-card nt-live-min">
                 <span className="rec-dot" />
                 <div className="nt-row-text">
-                  <span className="nt-row-title">{status.title || 'New note'}</span>
+                  <span className="nt-row-title">{status.title || 'Untitled meeting'}</span>
                   <span className="nt-row-meta">
                     Recording · {clock(elapsed)}
                     {status.engine === 'whisper' ? ` · ${status.segments.length} lines so far` : ''}
                   </span>
                 </div>
                 <button className="btn btn-outline btn-sm" onClick={() => native?.invoke('meeting:live', { show: true })}>
-                  Show live note
+                  Watch live
                 </button>
               </section>
             )}
@@ -259,8 +259,8 @@ export default function Notetaker() {
                   </svg>
                 </span>
                 <div className="notice-text">
-                  <b>Want Notetaker to start automatically?</b>
-                  <span className="muted">Notetaker will switch on when a meeting on your calendar starts</span>
+                  <b>Record calendar meetings without asking?</b>
+                  <span className="muted">Recording would begin by itself as each calendar meeting starts</span>
                 </div>
                 <div className="row-gap" style={{ gap: 8 }}>
                   <button className="btn btn-ghost" onClick={() => setSetting('notetakerAutoPromptDismissed', true)}>
@@ -270,7 +270,7 @@ export default function Notetaker() {
                     className="btn btn-outline"
                     onClick={() => {
                       setSetting('autoStartNotetaker', true);
-                      toast('Notetaker will start automatically');
+                      toast('Calendar meetings will be recorded');
                     }}
                   >
                     Turn on
@@ -298,7 +298,7 @@ export default function Notetaker() {
                         </div>
                         {!status.recording && (
                           <button className="btn btn-outline btn-sm" onClick={() => start(e.title)}>
-                            Take notes
+                            Record
                           </button>
                         )}
                       </div>
@@ -308,10 +308,10 @@ export default function Notetaker() {
               ) : (
                 <div className="today-empty">
                   <CalendarDays size={40} strokeWidth={1.4} />
-                  <div className="today-empty-title">{calConnected ? 'No more meetings today' : 'No calendar connected'}</div>
+                  <div className="today-empty-title">{calConnected ? 'Nothing else on the calendar today' : 'No calendar linked yet'}</div>
                   {!calConnected && (
                     <button className="btn btn-primary" onClick={() => (cal?.status === 'authorized' ? (setSetting('connected_gcal', true), refreshCal(false)) : openSettings('connectors'))}>
-                      Connect calendar
+                      Link a calendar
                     </button>
                   )}
                 </div>
@@ -320,7 +320,7 @@ export default function Notetaker() {
             <div>
               <Tabs
                 tabs={[
-                  { id: 'past', label: 'Past notes' },
+                  { id: 'past', label: 'Recorded' },
                   { id: 'folders', label: 'Folders' },
                 ]}
                 value={tab}
@@ -329,23 +329,21 @@ export default function Notetaker() {
                   searching ? (
                     <div className="search-field">
                       <Search size={14} className="muted" />
-                      <input autoFocus placeholder="Search notes and transcripts..." value={q} onChange={(e) => setQ(e.target.value)} />
+                      <input autoFocus placeholder="Find words in any meeting..." value={q} onChange={(e) => setQ(e.target.value)} />
                       <button aria-label="Clear" onClick={() => (setQ(''), setSearching(false))}>
                         <X size={14} className="muted" />
                       </button>
                     </div>
                   ) : (
-                    <button className="icon-btn" aria-label="Search notes" onClick={() => setSearching(true)}>
+                    <button className="icon-btn" aria-label="Search meetings" onClick={() => setSearching(true)}>
                       <Search size={20} className="muted" />
                     </button>
                   )
                 }
               />
-              {tab === 'shared' ? (
-                <div className="empty">Sharing is not available in the local build. Notes stay on this Mac.</div>
-              ) : tab === 'folders' ? (
+              {tab === 'folders' ? (
                 <div className="nt-folders">
-                  {folders.length === 0 && <div className="empty">No folders yet. Open a note and add it to a folder.</div>}
+                  {folders.length === 0 && <div className="empty">No folders. Open a meeting to file it in one.</div>}
                   {folders.map(([f, n]) => (
                     <button key={f} className="nt-row" onClick={() => (setQ(''), setTab('past'), setSel(meetings.find((m) => m.folder === f)?.id ?? null))}>
                       <span className="nt-icon">
@@ -361,7 +359,7 @@ export default function Notetaker() {
                   ))}
                 </div>
               ) : groups.length === 0 ? (
-                <div className="empty">{q ? `No notes found for "${q}"` : `No meeting notes yet. Click Start Notetaker${shortcut ? ` or press ${shortcut}` : ''} when a meeting begins.`}</div>
+                <div className="empty">{q ? `No meeting mentions "${q}"` : `No meetings recorded. Press Record${shortcut ? ` or ${shortcut}` : ''} as a call begins.`}</div>
               ) : (
                 groups.map(([day, ms]) => (
                   <div key={day} className="nt-day">
@@ -398,7 +396,7 @@ export default function Notetaker() {
                           </span>
                         </div>
                         <div className="row-actions" style={{ padding: 0 }}>
-                          <button className="icon-btn" data-tip="Delete meeting" aria-label="Delete meeting" onClick={(e) => (e.stopPropagation(), setDel(m.id))}>
+                          <button className="icon-btn" data-tip="Delete" aria-label="Delete" onClick={(e) => (e.stopPropagation(), setDel(m.id))}>
                             <Trash2 size={16} />
                           </button>
                         </div>
@@ -414,10 +412,10 @@ export default function Notetaker() {
         {(chat || showChats) && (
           <div className="ask-answer nt-chat">
             <div className="row-gap" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-              <span className="caps muted">{showChats ? 'Past chats' : chat?.title}</span>
+              <span className="caps muted">{showChats ? 'Earlier questions' : chat?.title}</span>
               <span className="row-gap" style={{ gap: 4 }}>
                 {chat && !showChats && (
-                  <button className="icon-btn" data-tip="New chat" aria-label="New chat" onClick={() => setChatId(null)}>
+                  <button className="icon-btn" data-tip="New question" aria-label="New question" onClick={() => setChatId(null)}>
                     <Plus size={16} />
                   </button>
                 )}
@@ -449,7 +447,7 @@ export default function Notetaker() {
                     ))}
                 </div>
               ) : (
-                <p className="muted">No past chats yet.</p>
+                <p className="muted">You have not asked anything yet.</p>
               )
             ) : (
               <div className="nt-chat-body">
@@ -471,7 +469,7 @@ export default function Notetaker() {
               submitAsk();
             }}
           >
-            <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={chat ? 'Ask a follow-up…' : 'Ask anything about your meetings'} aria-label="Ask" disabled={!!streaming} />
+            <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={chat ? 'And then…?' : 'What do you want to know from your meetings?'} aria-label="Ask" disabled={!!streaming} />
             {ask ? (
               <button className="ask-send" aria-label="Ask">
                 <ArrowUp size={16} />
@@ -484,7 +482,7 @@ export default function Notetaker() {
           </form>
         </div>
       </div>
-      <aside className="nt-panel" aria-label="Meeting detail">
+      <aside className="nt-panel" aria-label="Selected meeting">
         {current ? (
           <>
             <div className="nt-panel-head">
@@ -493,11 +491,11 @@ export default function Notetaker() {
                 {weekday(current.ts)} • {time(current.ts)} • {current.minutes} min
               </span>
               <button className="btn btn-outline btn-sm" style={{ alignSelf: 'flex-start', marginTop: 12 }} onClick={() => setOpen(current.id)}>
-                Open note
+                Open
               </button>
             </div>
             <div className="nt-panel-body">
-              <div className="caps muted">Overview</div>
+              <div className="caps muted">Summary</div>
               <SummaryStatus m={current} />
               {!!current.actionItems?.length && (
                 <>
@@ -514,18 +512,18 @@ export default function Notetaker() {
             </div>
           </>
         ) : (
-          <div className="nt-panel-body muted">Select a note to preview it here.</div>
+          <div className="nt-panel-body muted">Pick a meeting to see it here.</div>
         )}
       </aside>
       {del && (
         <Confirm
-          title="Delete this meeting note?"
-          subtitle="The summary and transcript will be removed from this device."
+          title="Delete this meeting?"
+          subtitle="Its summary and transcript are erased from this Mac."
           onClose={() => setDel(null)}
           onConfirm={() => {
             setState((s) => ({ meetings: s.meetings.filter((m) => m.id !== del) }));
             if (sel === del) setSel(null);
-            toast('Meeting deleted');
+            toast('Deleted');
           }}
         />
       )}

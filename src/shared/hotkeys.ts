@@ -23,7 +23,7 @@ export interface HotkeyAction {
 export const MODIFIERS = ['fn', 'ctrl', 'opt', 'shift', 'cmd'] as const;
 export const isModifier = (k: string) => (MODIFIERS as readonly string[]).includes(k);
 export const MAX_CHORDS = 4; // per action
-export const MAX_KEYS = 3; // per chord ("Shortcut must contain 3 or fewer keys")
+export const MAX_KEYS = 3; // per chord
 /** mouse buttons a shortcut can use: middle (mouse3), back (mouse4), forward (mouse5) and extra buttons */
 export const isMouse = (k: string) => /^mouse([3-9]|10)$/.test(k);
 /** DOM MouseEvent.button -> key name (0 left / 2 right are never shortcuts) */
@@ -34,17 +34,17 @@ export function mouseButtonName(button: number): string | null {
 }
 
 export const BASE_ACTIONS: HotkeyAction[] = [
-  { id: 'ptt', label: 'Push to talk', desc: 'Hold to dictate, release to paste', hold: true, modifierOnly: true, required: true },
-  { id: 'handsfree', label: 'Hands-free mode', desc: 'Press to start dictating, press again to paste' },
-  { id: 'instruct', label: 'Instruct Mode', desc: 'Hold and say what to write; Claude drafts it using the text on screen. Needs a Claude key', hold: true, modifierOnly: true },
-  { id: 'command', label: 'Command Mode', desc: 'Select text, hold and say what to change (or what to write). Needs a Claude key', hold: true, modifierOnly: true },
-  { id: 'cancel', label: 'Cancel', desc: 'Dismiss the current dictation without pasting', when: 'recording', standalone: true, required: true },
-  { id: 'pasteLast', label: 'Paste last transcript', desc: 'Paste your most recent dictation again' },
-  { id: 'copyLast', label: 'Copy last transcript', desc: 'Copy your most recent dictation to the clipboard' },
-  { id: 'scratchpad', label: 'Open Scratchpad', desc: 'Open the Scratchpad window' },
-  { id: 'notetaker', label: 'Start Notetaker', desc: 'Start or stop recording a meeting note' },
-  { id: 'viewChanges', label: 'View changes', desc: 'Compare the text before and after the last Transform', when: 'changes' },
-  { id: 'openApp', label: 'Open Dictate', desc: 'Bring the Dictate window to the front' },
+  { id: 'ptt', label: 'Hold to dictate', desc: 'Keep it held while you talk; let go and the text is pasted', hold: true, modifierOnly: true, required: true },
+  { id: 'handsfree', label: 'Hands-free dictation', desc: 'One press starts listening, a second press pastes' },
+  { id: 'instruct', label: 'Voice draft', desc: 'Hold and describe what you need; Claude writes it from what is on screen. Needs a Claude key', hold: true, modifierOnly: true },
+  { id: 'command', label: 'Voice edit', desc: 'Select some text, hold and say how to change it (or what to write). Needs a Claude key', hold: true, modifierOnly: true },
+  { id: 'cancel', label: 'Cancel', desc: 'Throw away the dictation in progress, nothing is pasted', when: 'recording', standalone: true, required: true },
+  { id: 'pasteLast', label: 'Paste previous dictation', desc: 'Type out your latest dictation one more time' },
+  { id: 'copyLast', label: 'Copy previous dictation', desc: 'Put your latest dictation on the clipboard' },
+  { id: 'scratchpad', label: 'Quick note', desc: 'Bring up the Quick notes window' },
+  { id: 'notetaker', label: 'Record a meeting', desc: 'Begin or end a meeting recording' },
+  { id: 'viewChanges', label: 'Show the rewrite', desc: 'See the text before and after the last rewrite style ran', when: 'changes' },
+  { id: 'openApp', label: 'Show Dictate', desc: 'Bring the Dictate window forward' },
 ];
 
 export const DEFAULT_HOTKEYS: HotkeyMap = {
@@ -64,7 +64,7 @@ export const DEFAULT_HOTKEYS: HotkeyMap = {
 export const DEFAULT_TRANSFORM_HOTKEYS: Record<string, Chord[]> = { t1: [['opt', '1']], t2: [['opt', '2']] };
 
 export function transformAction(t: { id: string; name: string }): HotkeyAction {
-  return { id: `transform:${t.id}`, label: t.name, desc: 'Rewrite the selected text (or your last dictation) with this Transform' };
+  return { id: `transform:${t.id}`, label: t.name, desc: 'Rewrite the selection (or your latest dictation) in this style' };
 }
 export function allActions(transforms: { id: string; name: string }[]): HotkeyAction[] {
   const base = BASE_ACTIONS.filter((a) => a.id !== 'openApp');
@@ -184,22 +184,22 @@ export function validateChord(action: HotkeyAction, chord: Chord, map: HotkeyMap
   const keys = c.filter((k) => !isModifier(k));
   const mods = c.filter(isModifier);
   const mouse = keys.some(isMouse);
-  if (!c.length) return 'Press at least one key';
-  if (c.length > MAX_KEYS) return `Shortcut must contain ${MAX_KEYS} or fewer keys`;
-  if (keys.length > 1) return 'Use one key (or mouse button) plus modifiers';
-  if (!keys.length && !action.modifierOnly) return `${action.label} needs a key besides modifiers (for example ⌥ Space)`;
-  if (BLOCKED.has(chordId(c))) return `This shortcut is not allowed: ${chordLabel(c)} (macOS or most apps use it)`;
-  if (keys.length && !mods.length && !mouse && !action.standalone && !/^f\d+$/.test(keys[0])) return 'Shortcut must include a modifier key or a valid mouse button';
+  if (!c.length) return 'Press a key first';
+  if (c.length > MAX_KEYS) return `Use at most ${MAX_KEYS} keys`;
+  if (keys.length > 1) return 'Pick one key or mouse button, plus modifiers';
+  if (!keys.length && !action.modifierOnly) return `${action.label} needs a normal key as well as modifiers (try ⌥ Space)`;
+  if (BLOCKED.has(chordId(c))) return `${chordLabel(c)} is taken by macOS or most apps`;
+  if (keys.length && !mods.length && !mouse && !action.standalone && !/^f\d+$/.test(keys[0])) return 'Add a modifier (⌘ ⌥ ⌃ ⇧ fn) or use a mouse button';
   // ⇧ + a letter types a capital letter: it would break typing
-  if (keys.length && !mouse && mods.length === 1 && mods[0] === 'shift' && PRINTABLE.test(keys[0])) return `This shortcut is not allowed: ${chordLabel(c)} (it is needed for typing)`;
+  if (keys.length && !mouse && mods.length === 1 && mods[0] === 'shift' && PRINTABLE.test(keys[0])) return `${chordLabel(c)} would get in the way of typing`;
   const id = chordId(c);
   for (const a of actions) {
     if (a.id === action.id) continue;
     // contextual bindings only clash with each other when their contexts overlap
     if (a.when && action.when && a.when !== action.when) continue;
-    if (bindingsOf(map, a.id).some((x) => chordId(x) === id)) return `This shortcut is already in use by “${a.label}”`;
+    if (bindingsOf(map, a.id).some((x) => chordId(x) === id)) return `“${a.label}” already uses these keys`;
   }
-  if (bindingsOf(map, action.id).some((x) => chordId(x) === id)) return 'This shortcut is already in use';
+  if (bindingsOf(map, action.id).some((x) => chordId(x) === id)) return 'These keys are already set for this action';
   return null;
 }
 
@@ -216,7 +216,7 @@ export function chordWarning(actionId: string, chord: Chord, map: HotkeyMap): st
     const big = actionId === 'ptt' ? new Set(o) : c;
     const small = actionId === 'ptt' ? c : new Set(o);
     if ([...small].every((k) => big.has(k)) && small.size < big.size)
-      return 'Your Hands-free shortcut contains your Push-to-talk keys. Push to talk will start briefly before Hands-free takes over.';
+      return 'Your hands-free keys include your hold-to-dictate keys, so holding starts for a moment before hands-free takes over.';
   }
   return null;
 }

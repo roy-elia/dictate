@@ -22,7 +22,7 @@ export default function HubBridge() {
         setNav(patch);
       }),
       native.on('dictation:result', (r) => {
-        if (!r.pasted && document.hasFocus()) toast(r.reason ?? 'Copied to the clipboard', { action: { label: 'View', run: () => go('home') } });
+        if (!r.pasted && document.hasFocus()) toast(r.reason ?? 'On the clipboard', { action: { label: 'View', run: () => go('home') } });
         if (r.note && document.hasFocus()) toast(r.note, { tone: 'error' });
       }),
       native.on('toast', (t) => toast(t.text, { tone: t.tone })),

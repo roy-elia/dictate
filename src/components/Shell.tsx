@@ -1,4 +1,4 @@
-import { Bell, Check, CircleHelp, CircleUserRound, Gift, Mic, Moon, PanelLeft, Scissors, Settings, Sun, WandSparkles } from 'lucide-react';
+import { Bell, Check, CircleHelp, CircleUserRound, Mic, Moon, PanelLeft, Scissors, Settings, Sun, WandSparkles } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { setState, useStats, useStore, type State } from '../store';
 import { go, openSettings, setNav, useNav, type PageId } from '../nav';
@@ -19,11 +19,11 @@ function useNotifications(): { title: string; body: string }[] {
   const stats = useStats();
   const meetings = useStore((s) => s.meetings);
   const out: { title: string; body: string }[] = [];
-  if (stats.streak > 0) out.push({ title: `${stats.streak} day streak`, body: stats.streak > 1 ? 'Dictate today to keep it going.' : 'Dictate tomorrow to start a streak.' });
+  if (stats.streak > 0) out.push({ title: `${stats.streak} day streak`, body: stats.streak > 1 ? 'One dictation today keeps it alive.' : 'Dictate again tomorrow and it becomes a streak.' });
   if (stats.words > 0) out.push({ title: `${stats.words.toLocaleString('en-US')} words dictated`, body: `Across ${stats.dictations.toLocaleString('en-US')} dictations${stats.wpm ? `, about ${stats.wpm} words per minute` : ''}.` });
   const pending = meetings.filter((m) => !m.demo && (m.summaryStatus === 'nokey' || m.summaryStatus === 'error')).length;
-  if (pending) out.push({ title: `${pending} meeting note${pending > 1 ? 's' : ''} without a summary`, body: 'Open Notetaker to summarise them.' });
-  if (!out.length) out.push({ title: 'Welcome to Dictate', body: 'Hold your shortcut in any app and speak.' });
+  if (pending) out.push({ title: `${pending} meeting note${pending > 1 ? 's' : ''} without a summary`, body: 'Summarise them from the Notetaker page.' });
+  if (!out.length) out.push({ title: 'Dictate is ready', body: 'In any app, hold your key and talk.' });
   return out;
 }
 
@@ -38,7 +38,7 @@ export function TitleBar() {
     <header className="titlebar">
       <div className="titlebar-left">
         {isElectron ? (
-          /* native traffic lights are drawn by macOS here (trafficLightPosition 16,15) */
+          /* native traffic lights are drawn by macOS here (trafficLightPosition 18,18) */
           <div className="traffic-spacer" aria-hidden />
         ) : (
           <div className="traffic" aria-hidden>
@@ -81,10 +81,7 @@ export function TitleBar() {
               <span className="muted">{user.email}</span>
             </div>
             <button className="menu-item" onClick={() => (setPop(null), openSettings('account'))}>
-              Account settings
-            </button>
-            <button className="menu-item" onClick={() => (setPop(null), openSettings('billing'))}>
-              Plans and Billing
+              Profile and Claude key
             </button>
             <button className="menu-item" onClick={() => (setPop(null), setNav({ modal: 'shortcuts' }))}>
               Shortcuts
@@ -103,16 +100,16 @@ const NAV: { id: PageId; label: string; icon: ReactNode }[] = [
   { id: 'dictionary', label: 'Dictionary', icon: <DictionaryIcon /> },
   { id: 'snippets', label: 'Snippets', icon: <Scissors size={18} /> },
   { id: 'style', label: 'Style', icon: <StyleIcon /> },
-  { id: 'transforms', label: 'Transforms', icon: <WandSparkles size={18} /> },
-  { id: 'scratchpad', label: 'Scratchpad', icon: <ScratchpadIcon /> },
+  { id: 'transforms', label: 'Rewrite styles', icon: <WandSparkles size={18} /> },
+  { id: 'scratchpad', label: 'Quick notes', icon: <ScratchpadIcon /> },
 ];
 
-/** "Get started": each step is ticked when it has actually been done */
+/** "First steps": each step is ticked when it has actually been done */
 const STEPS: { id: string; label: string; run: () => void; done: (s: State) => boolean }[] = [
-  { id: 'dictate', label: 'Dictate into another app', run: () => go('home'), done: (s) => s.history.some((h) => h.status === 'ok' && !!h.app) },
-  { id: 'try', label: 'Record a Notetaker note', run: () => go('notetaker'), done: (s) => s.meetings.some((m) => !m.demo) },
-  { id: 'calendar', label: 'Connect calendar', run: () => openSettings('connectors'), done: (s) => !!(s.settings.connected_gcal || s.settings.connected_outlook) },
-  { id: 'mcp', label: 'Set up MCP', run: () => openSettings('mcp'), done: (s) => !!s.checklist.mcp },
+  { id: 'dictate', label: 'Dictate into any app', run: () => go('home'), done: (s) => s.history.some((h) => h.status === 'ok' && !!h.app) },
+  { id: 'try', label: 'Record a meeting', run: () => go('notetaker'), done: (s) => s.meetings.some((m) => !m.demo) },
+  { id: 'calendar', label: 'Link a calendar', run: () => openSettings('connectors'), done: (s) => !!(s.settings.connected_gcal || s.settings.connected_outlook) },
+  { id: 'mcp', label: 'Share notes over MCP', run: () => openSettings('mcp'), done: (s) => !!s.checklist.mcp },
 ];
 
 export function Sidebar() {
@@ -154,7 +151,7 @@ export function Sidebar() {
       <div className="bottom-section">
         {done < STEPS.length && (
           <div className="side-card">
-            <h4>Get started</h4>
+            <h4>First steps</h4>
             <div className="progress">
               <div style={{ width: `${Math.max(8, (done / STEPS.length) * 100)}%` }} />
             </div>
@@ -176,12 +173,6 @@ export function Sidebar() {
         )}
         <div className="side-divider" />
         <ul className="nav bottom-nav">
-          <li>
-            <button className="nav-item" onClick={() => setNav({ modal: 'referral' })}>
-              <Gift size={18} />
-              <span className="nav-label">Share Dictate</span>
-            </button>
-          </li>
           <li>
             <button className="nav-item" onClick={() => openSettings('general')}>
               <Settings size={18} />

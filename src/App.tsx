@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Copy } from 'lucide-react';
 import { toast, useStore } from './store';
 import { setNav, useNav } from './nav';
 import { Sidebar, TitleBar } from './components/Shell';
@@ -46,7 +45,7 @@ export default function App() {
         </Suspense>
       </div>
       <ScratchpadWindow />
-      {/* in the desktop app the Flow Bar lives in its own always-on-top panel window */}
+      {/* in the desktop app the pill lives in its own always-on-top panel window */}
       {/* one boundary each, so a dialog loading for the first time never hides another one */}
       {isElectron ? (
         <HubBridge />
@@ -58,20 +57,19 @@ export default function App() {
       <Suspense fallback={null}>{settingsOpen && <SettingsModal />}</Suspense>
       <Suspense fallback={null}>{modal === 'shortcuts' && <ShortcutsDialog onClose={() => setNav({ modal: null })} />}</Suspense>
       {modal === 'help' && <HelpDialog />}
-      {modal === 'referral' && <ReferralDialog />}
       <Toasts />
     </div>
   );
 }
 
 function HelpDialog() {
-  const [type, setType] = useState('Issue');
+  const [type, setType] = useState('Bug');
   const [msg, setMsg] = useState('');
   const close = () => setNav({ modal: null });
   return (
     <Dialog
-      title="Help and feedback"
-      subtitle="Dictate is a local app with no support service. Write your note here and save it as a text file to keep or send."
+      title="Report a problem or idea"
+      subtitle="There is no support desk behind Dictate. Write it down here and save a text file you can keep or pass on."
       onClose={close}
       width={520}
       actions={
@@ -83,7 +81,7 @@ function HelpDialog() {
             a.href = URL.createObjectURL(new Blob([`Type: ${type}\n\n${msg}`], { type: 'text/plain' }));
             a.download = 'dictate-feedback.txt';
             a.click();
-            toast('Saved dictate-feedback.txt to Downloads');
+            toast('dictate-feedback.txt is in Downloads');
             close();
           }}
         >
@@ -91,37 +89,8 @@ function HelpDialog() {
         </button>
       }
     >
-      <Dropdown value={type} options={['Issue', 'Feature idea', 'Account & data']} onChange={setType} align="left" />
-      <textarea className="field" placeholder="Describe the issue or idea" value={msg} onChange={(e) => setMsg(e.target.value)} />
-    </Dialog>
-  );
-}
-
-function ReferralDialog() {
-  const text = 'I use Dictate: hold a key, talk, and clean text lands in any app. It runs on my Mac.';
-  return (
-    <Dialog title="Share Dictate" subtitle="Dictate is a local app with no accounts or referral rewards. Copy a short note to tell a friend about it." onClose={() => setNav({ modal: null })} width={512}>
-      <div className="referral-card">
-        <div className="caps" style={{ letterSpacing: '.14em', fontSize: 10 }}>
-          Dictation for your Mac
-        </div>
-        <div className="serif" style={{ fontSize: 34, lineHeight: '36px' }}>
-          Roy <em>Flow</em>
-        </div>
-      </div>
-      <div className="url-field">
-        <span>{text}</span>
-        <button
-          className="icon-btn"
-          aria-label="Copy"
-          onClick={() => {
-            navigator.clipboard?.writeText(text);
-            toast('Copied');
-          }}
-        >
-          <Copy size={18} />
-        </button>
-      </div>
+      <Dropdown value={type} options={['Bug', 'Idea', 'Data question']} onChange={setType} align="left" />
+      <textarea className="field" placeholder="What happened, or what would help?" value={msg} onChange={(e) => setMsg(e.target.value)} />
     </Dialog>
   );
 }

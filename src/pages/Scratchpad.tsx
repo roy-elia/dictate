@@ -55,22 +55,22 @@ export default function Scratchpad() {
     <PageFrame
       title={
         <>
-          Scratchpad <span className="badge badge-dark">Beta</span>
+          Quick notes <span className="badge badge-dark">Beta</span>
         </>
       }
       cta={
         <div className="row-gap" style={{ gap: 12 }}>
           <span className="row-gap" style={{ gap: 8 }}>
-            Add to Flow Bar <Info tip="Show a Scratchpad button on the Flow Bar so you can open notes from anywhere." />
+            Button on the pill <Info tip="Adds a notes button to the pill, so a note is one click away in any app." />
           </span>
-          <Switch on={inBar} onChange={(v) => setSetting('scratchpadInBar', v)} label="Add to Flow Bar" />
-          <button className="chip-row muted-chip" onClick={() => (native ? native.send('scratchpad:open') : open(newNote()))} data-tip="Change the shortcut in Settings › General › Shortcuts">
+          <Switch on={inBar} onChange={(v) => setSetting('scratchpadInBar', v)} label="Button on the pill" />
+          <button className="chip-row muted-chip" onClick={() => (native ? native.send('scratchpad:open') : open(newNote()))} data-tip="Set the key in Settings › General › Shortcuts">
             {shortcut ? (
               <>
-                <kbd className="key">{shortcut}</kbd> to Open
+                <kbd className="key">{shortcut}</kbd> opens it
               </>
             ) : (
-              <span style={{ padding: '4px 0 4px 12px' }}>Open in its own window</span>
+              <span style={{ padding: '4px 0 4px 12px' }}>Open as a window</span>
             )}
           </button>
         </div>
@@ -79,12 +79,12 @@ export default function Scratchpad() {
       <div className="sp-body">
         <Hero
           palette="amber"
-          title="For quick thoughts worth coming back to"
-          desc="Jot a to-do list, tidy a message before you send it, or empty your head of an idea. Scratchpad keeps it all in one calm place."
+          title="A place to park a thought"
+          desc="Lists, half-written replies, ideas you do not want to lose. Type or dictate them here and pick them up later."
           wide
           cta={
             <button className="btn btn-lumen" onClick={() => open(newNote())}>
-              Start new note
+              New note
             </button>
           }
           style={{ paddingBottom: 48 }}
@@ -101,16 +101,16 @@ export default function Scratchpad() {
           </div>
         </Hero>
         <div className="sp-tabs">
-          <span className="sp-tab">Recents</span>
+          <span className="sp-tab">Latest</span>
           <div className="tabs-utils">
-            <SearchToggle value={q} onChange={setQ} placeholder="Search your notes" />
+            <SearchToggle value={q} onChange={setQ} placeholder="Find a note" />
             <button className="icon-btn" data-tip="New note" aria-label="New note" onClick={() => open(newNote())}>
               <Plus size={20} className="muted" />
             </button>
           </div>
         </div>
         {list.length === 0 ? (
-          <div className="empty">No notes found</div>
+          <div className="empty">No note matches</div>
         ) : (
           <div className="sp-list">
             {list.map((n) => (
@@ -118,7 +118,7 @@ export default function Scratchpad() {
                 <span className="sp-pin">{n.pinned && <Pin size={14} />}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="sp-title">{n.title || 'Untitled'}</div>
-                  <div className="sp-preview" dangerouslySetInnerHTML={{ __html: n.html || '<span>Empty note</span>' }} />
+                  <div className="sp-preview" dangerouslySetInnerHTML={{ __html: n.html || '<span>Blank</span>' }} />
                 </div>
                 <div className="row-actions" style={{ padding: 0, alignSelf: 'flex-start' }}>
                   <button
@@ -150,13 +150,13 @@ export default function Scratchpad() {
       </div>
       {del && (
         <Confirm
-          title="Are you sure you want to delete this note?"
+          title="Delete this note?"
           onClose={() => setDel(null)}
           onConfirm={() => {
             setState((s) => ({ notes: s.notes.filter((x) => x.id !== del.id) }));
             const nav = getNav();
             if (nav.noteId === del.id) setNav({ noteId: null });
-            toast('Note deleted');
+            toast('Deleted');
           }}
         />
       )}
@@ -198,10 +198,10 @@ export function ScratchpadWindow({ standalone }: { standalone?: boolean } = {}) 
   const live = tabs.filter((t) => notes.some((n) => n.id === t));
 
   return (
-    <div className={`sp-window ${big ? 'big' : ''} ${standalone ? 'standalone' : ''}`} role="dialog" aria-label="Scratchpad">
+    <div className={`sp-window ${big ? 'big' : ''} ${standalone ? 'standalone' : ''}`} role="dialog" aria-label="Quick notes">
       <div className="sp-win-bar">
         {!standalone && (
-          <button className="icon-btn" aria-label="Close Scratchpad" onClick={() => (setTabs([]), setNav({ noteId: null }))}>
+          <button className="icon-btn" aria-label="Close Quick notes" onClick={() => (setTabs([]), setNav({ noteId: null }))}>
             <X size={16} />
           </button>
         )}
@@ -259,7 +259,7 @@ export function ScratchpadWindow({ standalone }: { standalone?: boolean } = {}) 
             className="sp-editor"
             contentEditable
             suppressContentEditableWarning
-            data-placeholder="Start typing, or click the Flow Bar to dictate..."
+            data-placeholder="Type here, or click the pill and talk..."
             onInput={() => patch({ html: ed.current?.innerHTML ?? '' })}
           />
           <div className="sp-toolbar">
@@ -290,7 +290,7 @@ export function ScratchpadWindow({ standalone }: { standalone?: boolean } = {}) 
               aria-label="Copy note"
               onClick={() => {
                 navigator.clipboard?.writeText(strip(note.html));
-                toast('Note copied');
+                toast('Copied');
               }}
             >
               <Copy size={15} />
@@ -303,7 +303,7 @@ export function ScratchpadWindow({ standalone }: { standalone?: boolean } = {}) 
   );
 }
 
-/** append dictated text to the open note (used by the Flow Bar) */
+/** append dictated text to the open note (used by the pill) */
 export function appendToOpenNote(text: string): boolean {
   const id = getNav().noteId;
   if (!id) return false;
@@ -315,7 +315,7 @@ export function appendToOpenNote(text: string): boolean {
   return true;
 }
 
-/** the Scratchpad as its own desktop window (Open Scratchpad shortcut, Flow Bar button) */
+/** Quick notes as its own desktop window (Quick note shortcut, pill button) */
 export function ScratchpadApp() {
   const theme = useStore((s) => s.theme);
   const noteId = useNav((n) => n.noteId);

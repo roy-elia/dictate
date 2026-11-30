@@ -1,6 +1,6 @@
-/* The meeting note: a serif title, Today / folder chips, the
-   My thoughts · Transcript · ✦ Summary tabs, transcript bubbles with a language banner, the "N MIN READ"
-   summary, and Resume + Ask at the bottom. LiveNoteApp is the same note in the narrow always-on-top panel
+/* The meeting note: an editable title, date and folder chips, the
+   My notes · Transcript · Summary tabs, transcript bubbles with a language banner, the summary
+   with its reading time, and Resume + Ask at the bottom. LiveNoteApp is the same note in the narrow always-on-top panel
    that is open while Notetaker records. */
 import { matchSkills } from '../shared/skills';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -68,7 +68,7 @@ export function noteMarkdown(m: Meeting) {
     out.push('');
   }
   if (m.actionItems?.length) out.push('## Action items', ...m.actionItems.map((a) => `- [ ] ${a}`), '');
-  if (m.thoughts?.trim()) out.push('## My thoughts', m.thoughts.trim(), '');
+  if (m.thoughts?.trim()) out.push('## My notes', m.thoughts.trim(), '');
   if (m.transcript?.length) out.push('## Transcript', transcriptText(m.transcript, !!m.translated));
   return out.join('\n');
 }
@@ -120,20 +120,20 @@ export function TranscriptCard({
   if (foreign && translated)
     banner = (
       <div className="tc-banner lang">
-        <span>Showing English translation</span>
+        <span>Translated into English</span>
         <button className="link" onClick={() => onTranslate?.(false)}>
-          Show original
+          Original
         </button>
       </div>
     );
   else if (foreign && !langOff)
     banner = (
       <div className="tc-banner lang">
-        <span>{langName(language)} detected</span>
+        <span>Spoken in {langName(language)}</span>
         <span style={{ flex: 1 }} />
         {onTranslate && (
           <button className="link strong" onClick={() => onTranslate(true)}>
-            Translate to English
+            English, please
           </button>
         )}
         <button className="icon-btn xs" aria-label="Dismiss" onClick={() => setLangOff(true)}>
@@ -144,7 +144,7 @@ export function TranscriptCard({
   else if (hint && live)
     banner = (
       <div className="tc-banner">
-        <span>After the meeting, Dictate will tidy the transcript and write your notes</span>
+        <span>When you stop, the transcript gets cleaned up and summarised</span>
         <button
           className="icon-btn xs"
           aria-label="Dismiss"
@@ -208,18 +208,18 @@ export function TranscriptCard({
         <span className="tc-time">{clock(duration)}</span>
         <span style={{ flex: 1 }} />
         {searching ? (
-          <input autoFocus className="tc-search" placeholder="Search transcript" value={q} onChange={(e) => setQ(e.target.value)} onBlur={() => !q && setSearching(false)} />
+          <input autoFocus className="tc-search" placeholder="Find in transcript" value={q} onChange={(e) => setQ(e.target.value)} onBlur={() => !q && setSearching(false)} />
         ) : (
-          <button className="icon-btn xs" data-tip="Search" aria-label="Search transcript" onClick={() => setSearching(true)}>
+          <button className="icon-btn xs" data-tip="Search" aria-label="Find in transcript" onClick={() => setSearching(true)}>
             <Search size={15} />
           </button>
         )}
         {foreign && onTranslate && (
-          <button className={`icon-btn xs ${translated ? 'on' : ''}`} data-tip={translated ? 'Show original' : 'Translate to English'} aria-label="Translate" onClick={() => onTranslate(!translated)}>
+          <button className={`icon-btn xs ${translated ? 'on' : ''}`} data-tip={translated ? 'Original language' : 'English, please'} aria-label="Translate" onClick={() => onTranslate(!translated)}>
             <Languages size={15} />
           </button>
         )}
-        <button className="icon-btn xs" data-tip="Copy transcript" aria-label="Copy transcript" disabled={!segs.length} onClick={() => copy(transcriptText(segs, translated), 'Transcript copied')}>
+        <button className="icon-btn xs" data-tip="Copy transcript" aria-label="Copy transcript" disabled={!segs.length} onClick={() => copy(transcriptText(segs, translated), 'Copied')}>
           <Copy size={15} />
         </button>
       </div>
@@ -243,10 +243,10 @@ export function TranscriptCard({
               </span>}</div>
           </>
         )}
-        {!shown.length && !pending && !partial && !interim.length && <div className="tc-empty">{q ? 'No matches.' : live ? 'Listening…' : 'No transcript was recorded.'}</div>}
+        {!shown.length && !pending && !partial && !interim.length && <div className="tc-empty">{q ? 'Not found.' : live ? 'Listening…' : 'This recording has no transcript.'}</div>}
       </div>
       {!atBottom && (
-        <button className="tc-down" aria-label="Scroll to the latest" onClick={() => body.current?.scrollTo({ top: body.current.scrollHeight, behavior: 'smooth' })}>
+        <button className="tc-down" aria-label="Jump to newest" onClick={() => body.current?.scrollTo({ top: body.current.scrollHeight, behavior: 'smooth' })}>
           <ArrowDown size={16} />
         </button>
       )}
@@ -264,7 +264,7 @@ export function SummaryCard({ m, onGenerate }: { m: Meeting; onGenerate: () => v
   if (m.summaryStatus === 'pending')
     return (
       <div className="sm-progress">
-        <b>{m.step === 1 ? 'Finishing the transcript…' : 'Writing your notes…'}</b>
+        <b>{m.step === 1 ? 'Cleaning up the transcript…' : 'Summarising…'}</b>
         <span>Step {m.step === 1 ? 1 : 2} of 2</span>
         <i className="sm-bar" />
       </div>
@@ -284,22 +284,22 @@ export function SummaryCard({ m, onGenerate }: { m: Meeting; onGenerate: () => v
   if (m.summaryStatus === 'error')
     return (
       <div className="sm-empty">
-        <p style={{ color: 'var(--destructive)' }}>{m.summaryError ?? 'The summary failed.'}</p>
+        <p style={{ color: 'var(--destructive)' }}>{m.summaryError ?? 'Summarising did not work.'}</p>
         <button className="btn btn-outline btn-sm" onClick={onGenerate}>
           Try again
         </button>
       </div>
     );
   const has = !!(m.overview || m.sections?.length || m.actionItems?.length);
-  if (!has) return <div className="sm-empty">{m.transcript?.length ? <p>No summary yet.</p> : <p>Nothing was transcribed in this recording, so there is nothing to summarise.</p>}</div>;
+  if (!has) return <div className="sm-empty">{m.transcript?.length ? <p>Not summarised.</p> : <p>No speech was picked up, so there is nothing to summarise.</p>}</div>;
   const nextSteps = !!m.actionItems?.length && !(m.sections ?? []).some((s) => /next steps|action/i.test(s.heading));
   return (
     <div className="sm">
       <div className="sm-head">
         <Lightbulb size={15} />
-        <span>{readMinutes(m)} MIN READ</span>
+        <span>{readMinutes(m)} min to read</span>
         <span style={{ flex: 1 }} />
-        <button className="icon-btn xs" data-tip="Copy notes" aria-label="Copy notes" onClick={() => copy(noteMarkdown({ ...m, transcript: [] }), 'Notes copied')}>
+        <button className="icon-btn xs" data-tip="Copy notes" aria-label="Copy notes" onClick={() => copy(noteMarkdown({ ...m, transcript: [] }), 'Copied')}>
           <Copy size={15} />
         </button>
       </div>
@@ -325,7 +325,7 @@ export function SummaryCard({ m, onGenerate }: { m: Meeting; onGenerate: () => v
       ))}
       {nextSteps && (
         <section>
-          <h4>Action items</h4>
+          <h4>To do</h4>
           <ul className="sm-todo">
             {m.actionItems!.map((a, k) => (
               <li key={k}>{a}</li>
@@ -334,10 +334,10 @@ export function SummaryCard({ m, onGenerate }: { m: Meeting; onGenerate: () => v
         </section>
       )}
       <div className="sm-rate">
-        <button className={`icon-btn xs ${m.rating === 'up' ? 'on' : ''}`} aria-label="Good summary" onClick={() => patchMeeting(m.id, { rating: m.rating === 'up' ? undefined : 'up' })}>
+        <button className={`icon-btn xs ${m.rating === 'up' ? 'on' : ''}`} aria-label="Useful summary" onClick={() => patchMeeting(m.id, { rating: m.rating === 'up' ? undefined : 'up' })}>
           <ThumbsUp size={15} />
         </button>
-        <button className={`icon-btn xs ${m.rating === 'down' ? 'on' : ''}`} aria-label="Bad summary" onClick={() => patchMeeting(m.id, { rating: m.rating === 'down' ? undefined : 'down' })}>
+        <button className={`icon-btn xs ${m.rating === 'down' ? 'on' : ''}`} aria-label="Not useful" onClick={() => patchMeeting(m.id, { rating: m.rating === 'down' ? undefined : 'down' })}>
           <ThumbsDown size={15} />
         </button>
       </div>
@@ -351,7 +351,7 @@ const patchMeeting = (id: string, p: Partial<Meeting>) => setState((s) => ({ mee
 function useAsk(context: () => string) {
   const [answer, setAnswer] = useState<{ q: string; text: string; busy: boolean } | null>(null);
   const ask = async (q: string, label = q) => {
-    if (!native) return toast('Ask runs in the desktop app', { tone: 'error' });
+    if (!native) return toast('Questions need the desktop app', { tone: 'error' });
     const id = uid();
     setAnswer({ q: label, text: '', busy: true });
     let text = '';
@@ -362,7 +362,7 @@ function useAsk(context: () => string) {
     });
     const r = await native.invoke('ai:ask', { id, messages: [{ role: 'user', content: `${context()}\n\n${q}` }] });
     off();
-    if (!r.ok && !text) setAnswer({ q: label, text: r.error ?? 'Claude could not answer.', busy: false });
+    if (!r.ok && !text) setAnswer({ q: label, text: r.error ?? 'No answer from Claude.', busy: false });
     else setAnswer({ q: label, text, busy: false });
   };
   return { answer, ask, clear: () => setAnswer(null) };
@@ -387,7 +387,7 @@ function NoteTabs({ tab, setTab, live }: { tab: Tab; setTab: (t: Tab) => void; l
   return (
     <div className="nn-tabs" role="tablist">
       <button role="tab" className={tab === 'thoughts' ? 'active' : ''} onClick={() => setTab('thoughts')}>
-        My thoughts
+        My notes
       </button>
       <button role="tab" className={tab === 'transcript' ? 'active' : ''} onClick={() => setTab('transcript')}>
         {live && (
@@ -431,7 +431,7 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
     clear();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.id]);
-  // "Your notes are ready" when the summary lands while the note is open
+  // a notice when the summary lands while the note is open
   useEffect(() => {
     if (prevStatus.current === 'pending' && m.summaryStatus === 'done' && (m.overview || m.sections?.length)) {
       setTab('summary');
@@ -457,17 +457,17 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
     if (!native) return;
     setTab('summary');
     const r = await native.invoke('meeting:summarize', { id: m.id });
-    if (!r.ok) toast(r.error ?? 'Could not summarise', { tone: 'error' });
+    if (!r.ok) toast(r.error ?? 'No summary this time', { tone: 'error' });
   };
   const translate = async (on: boolean) => {
     if (!native) return;
     const r = await native.invoke('meeting:translate', { on, id: m.id });
-    if (!r.ok) toast(r.error ?? 'Could not translate', { tone: 'error' });
+    if (!r.ok) toast(r.error ?? 'Translation did not work', { tone: 'error' });
   };
   const resume = async () => {
     if (!native) return;
     const r = await native.invoke('meeting:start', { resumeId: m.id });
-    if (!r.ok) toast(r.error ?? 'Could not resume', { tone: 'error' });
+    if (!r.ok) toast(r.error ?? 'Recording did not continue', { tone: 'error' });
   };
   const on = useAiOn();
   const hasSummary = !!(m.overview || m.sections?.length);
@@ -486,12 +486,12 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
           </button>
           {menu && (
             <div className="nn-menu" onMouseLeave={() => setMenu(false)}>
-              <button onClick={() => (setMenu(false), copy(noteMarkdown(m), 'Note copied as Markdown'))}>
+              <button onClick={() => (setMenu(false), copy(noteMarkdown(m), 'Copied as Markdown'))}>
                 <Copy size={14} /> Copy as Markdown
               </button>
               {!!m.transcript?.length && (
                 <button onClick={() => (setMenu(false), generate())}>
-                  <Sparkles size={14} /> {hasSummary ? 'Regenerate summary' : 'Generate summary'}
+                  <Sparkles size={14} /> {hasSummary ? 'Summarise again' : 'Summarise'}
                 </button>
               )}
               <button className="danger" onClick={() => (setMenu(false), onDelete())}>
@@ -500,21 +500,21 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
             </div>
           )}
         </div>
-        <button className="btn btn-secondary btn-sm" onClick={() => copy(noteMarkdown(m), 'Note copied — paste it anywhere to share')}>
+        <button className="btn btn-secondary btn-sm" onClick={() => copy(noteMarkdown(m), 'Copied, ready to paste')}>
           Share
         </button>
         <button className="icon-btn" data-tip="Copy link" aria-label="Copy link" onClick={() => copy(`dictate://open/notetaker?meeting=${m.id}`, 'Link copied')}>
           <Link size={16} />
         </button>
-        <button className="icon-btn" data-tip="Newer (J)" aria-label="Newer note" disabled={!list[i - 1]} onClick={() => list[i - 1] && setOpen(list[i - 1].id)}>
+        <button className="icon-btn" data-tip="Newer (J)" aria-label="Newer meeting" disabled={!list[i - 1]} onClick={() => list[i - 1] && setOpen(list[i - 1].id)}>
           <ChevronLeft size={18} />
         </button>
-        <button className="icon-btn" data-tip="Older (K)" aria-label="Older note" disabled={!list[i + 1]} onClick={() => list[i + 1] && setOpen(list[i + 1].id)}>
+        <button className="icon-btn" data-tip="Older (K)" aria-label="Older meeting" disabled={!list[i + 1]} onClick={() => list[i + 1] && setOpen(list[i + 1].id)}>
           <ChevronRight size={18} />
         </button>
       </div>
       <div className="nn-doc">
-        <input className="nn-title" value={m.title} onChange={(e) => patchMeeting(m.id, { title: e.target.value })} aria-label="Note title" />
+        <input className="nn-title" value={m.title} onChange={(e) => patchMeeting(m.id, { title: e.target.value })} aria-label="Meeting title" />
         <div className="nn-chips">
           <span className="nn-chip" title={new Date(m.ts).toLocaleString()}>
             {dayChip(m.ts)}
@@ -523,7 +523,7 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
             <input
               autoFocus
               className="nn-chip nn-chip-input"
-              placeholder="Folder name"
+              placeholder="Folder"
               value={folder}
               onChange={(e) => setFolder(e.target.value)}
               onBlur={() => (patchMeeting(m.id, { folder: folder.trim() || undefined }), setEditFolder(false))}
@@ -531,7 +531,7 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
             />
           ) : (
             <button className="nn-chip" onClick={() => setEditFolder(true)}>
-              <Folder size={13} /> {m.folder || 'Add folder'}
+              <Folder size={13} /> {m.folder || 'File in folder'}
             </button>
           )}
         </div>
@@ -540,7 +540,7 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
           {tab === 'thoughts' && (
             <textarea
               className="nn-thoughts"
-              placeholder="Write your notes here. Dictate adds them to the summary."
+              placeholder="Your own notes go here and feed into the summary."
               value={thoughts}
               onChange={(e) => {
                 setThoughts(e.target.value);
@@ -558,19 +558,19 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
         {ready && (
           <div className="nn-ready">
             <span className="nn-ready-bar">
-              <Check size={15} /> Your notes are ready
+              <Check size={15} /> Summary done
             </span>
-            <span className="nn-ready-pill">🎉 That was {m.minutes} min. Here's the short version.</span>
+            <span className="nn-ready-pill">{m.minutes} min of talk, boiled down.</span>
           </div>
         )}
         {showGenerate && !ready && (
           <button className="nn-generate" onClick={generate}>
-            <Plus size={15} /> Generate summary
+            <Plus size={15} /> Summarise
           </button>
         )}
         {answer && <AnswerCard a={answer} onClose={clear} />}
         <div className="nn-bar">
-          <button className="nn-resume" onClick={resume} disabled={recording} data-tip={recording ? 'Notetaker is already recording' : 'Keep recording into this note'}>
+          <button className="nn-resume" onClick={resume} disabled={recording} data-tip={recording ? 'Already recording' : 'Record more into this meeting'}>
             <span className="nn-resume-dot" /> Resume
           </button>
           <form
@@ -584,7 +584,7 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
             }}
           >
             {matchSkills(q).length > 0 && (
-              <div className="nn-skills" role="listbox" aria-label="Skills">
+              <div className="nn-skills" role="listbox" aria-label="Templates">
                 {matchSkills(q).map((sk) => (
                   <button
                     type="button"
@@ -601,7 +601,7 @@ export function MeetingDetail({ m, onBack, list, setOpen, onDelete, recording }:
                 ))}
               </div>
             )}
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={on.ask ? 'Ask anything, or type / for skills' : 'Questions are turned off in Settings › Account'} disabled={!on.ask} aria-label="Ask about this note" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={on.ask ? 'Ask a question, or / for a template' : 'Questions are off (Settings › Profile and Claude)'} disabled={!on.ask} aria-label="Question about this meeting" />
             {q && (
               <button className="ask-send" aria-label="Ask">
                 <ArrowUp size={15} />
@@ -654,14 +654,14 @@ export function LiveNoteApp() {
   const sendThoughts = (p: { text?: string; title?: string }) => native?.invoke('meeting:thoughts', p);
   const catchUp = async (question?: string) => {
     if (!native) return;
-    const label = question || 'What did I miss?';
+    const label = question || 'Catch me up';
     setAnswer({ q: label, text: '', busy: true });
     const r = await native.invoke('meeting:catchup', { question });
-    setAnswer({ q: label, text: r.ok ? (r.text ?? '') : (r.error ?? 'Claude could not answer.'), busy: false });
+    setAnswer({ q: label, text: r.ok ? (r.text ?? '') : (r.error ?? 'No answer from Claude.'), busy: false });
   };
   const translate = async (on: boolean) => {
     const r = await native?.invoke('meeting:translate', { on });
-    if (r && !r.ok) toast(r.error ?? 'Could not translate', { tone: 'error' });
+    if (r && !r.ok) toast(r.error ?? 'Translation did not work', { tone: 'error' });
   };
 
   return (
@@ -673,7 +673,7 @@ export function LiveNoteApp() {
             <ArrowUpRight size={17} />
           </button>
         )}
-        <button className="btn btn-secondary btn-sm" onClick={() => copy(transcriptText(st.segments, st.translate), 'Transcript copied — paste it anywhere to share')}>
+        <button className="btn btn-secondary btn-sm" onClick={() => copy(transcriptText(st.segments, st.translate), 'Copied, ready to paste')}>
           Share
         </button>
       </div>
@@ -681,17 +681,17 @@ export function LiveNoteApp() {
         <input
           className="nn-title ln-title"
           value={title}
-          placeholder="New note"
+          placeholder="Untitled meeting"
           onChange={(e) => {
             setTitle(e.target.value);
             void sendThoughts({ title: e.target.value });
           }}
-          aria-label="Note title"
+          aria-label="Meeting title"
         />
         <div className="nn-chips">
           <span className="nn-chip">Today</span>
           {st.engine === 'apple' && <span className="nn-chip muted">Apple Speech</span>}
-          {st.systemAudio === 'on' && <span className="nn-chip" title="Your mic is You; your Mac's sound (the call) is Them">You + Them</span>}
+          {st.systemAudio === 'on' && <span className="nn-chip" title="You is your mic; Them is the call audio from your Mac">You + Them</span>}
           {st.systemAudio === 'error' && (
             <span className="nn-chip muted" title="Dictate can't hear your Mac's sound, so only your mic is transcribed. Allow audio capture for Dictate in System Settings › Privacy & Security.">
               Mic only
@@ -703,7 +703,7 @@ export function LiveNoteApp() {
           {tab === 'thoughts' && (
             <textarea
               className="nn-thoughts"
-              placeholder="Write your notes here. Dictate adds them to the summary at the end."
+              placeholder="Your own notes go here and feed into the summary when you stop."
               value={thoughts}
               onChange={(e) => {
                 setThoughts(e.target.value);
@@ -727,7 +727,7 @@ export function LiveNoteApp() {
           )}
           {tab === 'summary' && (
             <div className="sm-empty">
-              <p>Your summary appears here when you stop Notetaker.</p>
+              <p>Stop recording and the summary lands here.</p>
             </div>
           )}
         </div>
@@ -735,7 +735,7 @@ export function LiveNoteApp() {
       <div className="ln-foot">
         {answer && <AnswerCard a={answer} onClose={() => setAnswer(null)} />}
         {st.error && <p className="ln-error">{st.error}</p>}
-        <p className="ln-consent">Always get consent when transcribing others.</p>
+        <p className="ln-consent">Tell everyone on the call that you are recording.</p>
         <div className="nn-bar">
           {finishing ? (
             <span className="nn-resume">
@@ -754,14 +754,14 @@ export function LiveNoteApp() {
               setQ('');
             }}
           >
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={on.ask ? 'Ask anything' : 'Questions are off'} disabled={!on.ask} aria-label="Ask about this meeting" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={on.ask ? 'Ask a question' : 'Questions are off'} disabled={!on.ask} aria-label="Question about this meeting" />
             {q ? (
               <button className="ask-send" aria-label="Ask">
                 <ArrowUp size={15} />
               </button>
             ) : (
               <button type="button" className="ask-pill" onClick={() => catchUp()} disabled={!st.segments.length || !on.ask}>
-                What did I miss?
+                Catch me up
               </button>
             )}
           </form>

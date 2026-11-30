@@ -33,7 +33,7 @@ export default function AccessBanner() {
       <div className="access-banner" role="status">
         <ShieldAlert size={18} />
         <span>
-          <b>Allow Accessibility access</b> so Dictate can paste dictation into other apps and use shortcuts like fn. Until then, text is copied to the clipboard.
+          <b>Turn on Accessibility for Dictate</b> so it can type into other apps and react to keys like fn. For now, text goes to the clipboard instead.
         </span>
         <button className="btn btn-primary" onClick={() => native!.invoke('access:check', { prompt: true })}>
           Open System Settings
@@ -45,7 +45,7 @@ export default function AccessBanner() {
       <div className="access-banner" role="status">
         <ShieldAlert size={18} />
         <span>
-          <b>Allow Input Monitoring</b> so Dictate can hear its shortcuts (hold fn to dictate) in every app. After turning it on, quit and reopen Dictate.
+          <b>Turn on Input Monitoring for Dictate</b> so its keys (such as fn) work in every app. Quit and reopen Dictate once it is on.
         </span>
         <button className="btn btn-primary" onClick={() => native!.invoke('access:check', { prompt: false, listen: true })}>
           Open System Settings

@@ -1,6 +1,6 @@
 /* Tray (menu-bar) menu and macOS application menu. */
 import { Menu, type MenuItemConstructorOptions } from 'electron';
-import { DEFAULT_MIC, LANGUAGES, type CalEvent, type NavRequest } from '../src/shared/ipc';
+import { DEFAULT_MIC, LANGUAGES, micSetting, type CalEvent, type NavRequest } from '../src/shared/ipc';
 
 /** what the menus show; built by main from the data store */
 export interface MenuSnapshot {
@@ -45,7 +45,7 @@ const fmtDate = (ts: number) => {
 };
 
 function micItems(c: MenuContext): MenuItemConstructorOptions[] {
-  const current = (c.snap.settings.microphone as string) || DEFAULT_MIC;
+  const current = micSetting(c.snap.settings.microphone);
   const names = [DEFAULT_MIC, ...c.devices.filter((d) => d !== DEFAULT_MIC && !/^default\b/i.test(d))];
   return [...new Set(names)].map((label) => ({ label, type: 'checkbox', checked: label === current, click: () => c.setSetting('microphone', label) }));
 }
@@ -63,7 +63,7 @@ function pastNotes(c: MenuContext): MenuItemConstructorOptions[] {
     click: () => c.openHub({ page: 'notetaker', meeting: m.id }),
   }));
   if (items.length) items.push({ type: 'separator' });
-  items.push({ label: 'See all past notes', click: () => c.openHub({ page: 'notetaker' }) });
+  items.push({ label: 'Open the meeting list', click: () => c.openHub({ page: 'notetaker' }) });
   return items;
 }
 
@@ -75,41 +75,39 @@ function lastTranscriptPreview(c: MenuContext): MenuItemConstructorOptions[] {
 const accel = (a?: string): Partial<MenuItemConstructorOptions> => (a ? { accelerator: a, registerAccelerator: false } : {});
 
 function upcomingItems(c: MenuContext): MenuItemConstructorOptions[] {
-  if (!c.upcoming) return [{ label: 'Connect your calendar…', click: () => c.openHub({ settings: 'connectors' }) }];
+  if (!c.upcoming) return [{ label: 'Link a calendar…', click: () => c.openHub({ settings: 'connectors' }) }];
   const now = Date.now();
   const next = c.upcoming.filter((e) => e.end > now && !e.allDay).slice(0, 6);
   // a meeting starting within 10 minutes (or under way) starts Notetaker for it; later ones open the Notetaker page
   const items: MenuItemConstructorOptions[] = next.map((e) => {
     const soon = e.start - now < 10 * 60_000;
-    return { label: truncate(e.title, 40), sublabel: soon && !c.meetingActive ? `${fmtDate(e.start)} · Start Notetaker` : fmtDate(e.start), click: () => (soon && !c.meetingActive ? c.startMeeting(e.title) : c.openHub({ page: 'notetaker' })) };
+    return { label: truncate(e.title, 40), sublabel: soon && !c.meetingActive ? `${fmtDate(e.start)} · click to record` : fmtDate(e.start), click: () => (soon && !c.meetingActive ? c.startMeeting(e.title) : c.openHub({ page: 'notetaker' })) };
   });
-  if (!items.length) items.push({ label: 'No upcoming meetings', enabled: false });
-  items.push({ type: 'separator' }, { label: 'See all upcoming meetings', click: () => c.openHub({ page: 'notetaker' }) });
+  if (!items.length) items.push({ label: 'Nothing scheduled', enabled: false });
+  items.push({ type: 'separator' }, { label: 'Go to Notetaker', click: () => c.openHub({ page: 'notetaker' }) });
   return items;
 }
 
 export function buildTrayMenu(c: MenuContext): Menu {
   const hasLast = !!c.snap.lastTranscript.trim();
   const t: MenuItemConstructorOptions[] = [
-    { label: 'Upcoming meetings', submenu: upcomingItems(c) },
-    { label: 'Past notes', submenu: pastNotes(c) },
+    { label: 'Dictate now', ...accel(c.acc.handsfree), click: c.toggleDictation },
+    { label: c.meetingActive ? 'End recording' : 'Record a meeting', ...accel(c.acc.notetaker), click: c.toggleMeeting },
+    { label: 'Quick note', ...accel(c.acc.scratchpad), click: c.openScratchpad },
     { type: 'separator' },
-    { label: c.meetingActive ? 'Stop Notetaker' : 'Start Notetaker', ...accel(c.acc.notetaker), click: c.toggleMeeting },
-    { label: 'Start dictation', ...accel(c.acc.handsfree), click: c.toggleDictation },
-    { label: 'Open Scratchpad', ...accel(c.acc.scratchpad), click: c.openScratchpad },
-    { label: 'Open Dictate', ...accel(c.acc.openApp), click: () => c.openHub({ page: 'home' }) },
-    { type: 'separator' },
-
-    { label: 'Paste last transcript', ...accel(c.acc.pasteLast), enabled: hasLast, click: c.pasteLast },
-    { label: 'Copy last transcript', ...accel(c.acc.copyLast), enabled: hasLast, click: c.copyLast },
+    { label: 'Paste previous dictation', ...accel(c.acc.pasteLast), enabled: hasLast, click: c.pasteLast },
+    { label: 'Copy previous dictation', ...accel(c.acc.copyLast), enabled: hasLast, click: c.copyLast },
     ...lastTranscriptPreview(c),
     { type: 'separator' },
-    { label: 'Shortcuts', click: () => c.openHub({ settings: 'general', modal: 'shortcuts' }) },
-    { label: 'Microphone', submenu: micItems(c) },
-    { label: 'Languages', submenu: languageItems(c) },
+    { label: 'Calendar', submenu: upcomingItems(c) },
+    { label: 'Recorded meetings', submenu: pastNotes(c) },
     { type: 'separator' },
-    { label: 'Help and feedback…', click: () => c.openHub({ modal: 'help' }) },
+    { label: 'Input device', submenu: micItems(c) },
+    { label: 'Spoken language', submenu: languageItems(c) },
+    { label: 'Keyboard shortcuts…', click: () => c.openHub({ settings: 'general', modal: 'shortcuts' }) },
     { type: 'separator' },
+    { label: 'Show Dictate', ...accel(c.acc.openApp), click: () => c.openHub({ page: 'home' }) },
+    { label: 'Report a problem…', click: () => c.openHub({ modal: 'help' }) },
     { label: 'Quit Dictate', click: c.quit },
   ];
   return Menu.buildFromTemplate(t);
@@ -136,11 +134,11 @@ export function buildAppMenu(c: MenuContext): Menu {
     {
       label: 'File',
       submenu: [
-        { label: 'Start dictation', ...accel(c.acc.handsfree), click: c.toggleDictation },
-        { label: c.meetingActive ? 'Stop Notetaker' : 'Start Notetaker', ...accel(c.acc.notetaker), click: c.toggleMeeting },
-        { label: 'Open Scratchpad', ...accel(c.acc.scratchpad), click: c.openScratchpad },
+        { label: 'Dictate now', ...accel(c.acc.handsfree), click: c.toggleDictation },
+        { label: c.meetingActive ? 'End recording' : 'Record a meeting', ...accel(c.acc.notetaker), click: c.toggleMeeting },
+        { label: 'Quick note', ...accel(c.acc.scratchpad), click: c.openScratchpad },
         { type: 'separator' },
-        { role: 'close', label: 'Close window' },
+        { role: 'close' },
       ],
     },
     {
@@ -150,34 +148,32 @@ export function buildAppMenu(c: MenuContext): Menu {
     {
       label: 'Dictation',
       submenu: [
-        { label: `Words dictated: ${c.snap.totalWords.toLocaleString('en-US')}`, click: () => c.openHub({ page: 'insights' }) },
+        { label: `${c.snap.totalWords.toLocaleString('en-US')} words so far`, click: () => c.openHub({ page: 'insights' }) },
         { type: 'separator' },
-        { label: 'Paste last transcript', ...accel(c.acc.pasteLast), enabled: hasLast, click: c.pasteLast },
-        { label: 'Copy last transcript', ...accel(c.acc.copyLast), enabled: hasLast, click: c.copyLast },
+        { label: 'Paste previous dictation', ...accel(c.acc.pasteLast), enabled: hasLast, click: c.pasteLast },
+        { label: 'Copy previous dictation', ...accel(c.acc.copyLast), enabled: hasLast, click: c.copyLast },
         ...lastTranscriptPreview(c),
         { type: 'separator' },
-        { label: 'Microphone', submenu: micItems(c) },
-        { label: 'Languages', submenu: languageItems(c) },
+        { label: 'Input device', submenu: micItems(c) },
+        { label: 'Spoken language', submenu: languageItems(c) },
       ],
     },
     {
-      label: 'Notetaker',
+      label: 'Meetings',
       submenu: [
-        { label: c.meetingActive ? 'Stop Notetaker' : 'Start Notetaker', ...accel(c.acc.notetaker), click: c.toggleMeeting },
-        { label: 'Upcoming meetings', submenu: upcomingItems(c) },
-        { label: 'Past notes', submenu: pastNotes(c) },
-        { type: 'separator' },
-        { label: 'Open Notetaker', click: () => c.openHub({ page: 'notetaker' }) },
+        { label: c.meetingActive ? 'End recording' : 'Record a meeting', ...accel(c.acc.notetaker), click: c.toggleMeeting },
+        { label: 'Calendar', submenu: upcomingItems(c) },
+        { label: 'Recorded meetings', submenu: pastNotes(c) },
       ],
     },
     {
-      label: 'My Voice',
+      label: 'Words',
       submenu: [
-        { label: `Dictionary words: ${c.snap.dictionaryCount}`, click: () => c.openHub({ page: 'dictionary' }) },
-        { label: `Snippets created: ${c.snap.snippetCount}`, click: () => c.openHub({ page: 'snippets' }) },
+        { label: 'New dictionary word…', click: () => c.openHub({ page: 'dictionary', add: true }) },
+        { label: 'New snippet…', click: () => c.openHub({ page: 'snippets', add: true }) },
         { type: 'separator' },
-        { label: 'Add a word to dictionary', click: () => c.openHub({ page: 'dictionary', add: true }) },
-        { label: 'Create a new snippet', click: () => c.openHub({ page: 'snippets', add: true }) },
+        { label: `Dictionary (${c.snap.dictionaryCount})`, click: () => c.openHub({ page: 'dictionary' }) },
+        { label: `Snippets (${c.snap.snippetCount})`, click: () => c.openHub({ page: 'snippets' }) },
       ],
     },
     {
@@ -188,8 +184,8 @@ export function buildAppMenu(c: MenuContext): Menu {
       label: 'Help',
       role: 'help',
       submenu: [
-        { label: 'Help and feedback…', click: () => c.openHub({ modal: 'help' }) },
-        { label: 'Shortcuts', click: () => c.openHub({ settings: 'general', modal: 'shortcuts' }) },
+        { label: 'Report a problem…', click: () => c.openHub({ modal: 'help' }) },
+        { label: 'Keyboard shortcuts…', click: () => c.openHub({ settings: 'general', modal: 'shortcuts' }) },
         { type: 'separator' },
         { label: 'Show Dictation Timing', click: c.showTimings },
         { label: 'Log Resource Usage', click: c.logMetrics },
