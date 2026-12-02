@@ -9,13 +9,12 @@ tags: [index]
 
 Purpose: shared, durable context for dictate. Read this before placing or finding a file.
 
-`docs/screenshots/` holds the README screenshots. The long-form documents sit at the repository root.
+The long-form documents sit at the repository root.
 
 | File | Summary (one line) | Read when | Owner |
 |---|---|---|---|
 | `README.md` | What Dictate is, install, first launch, update, uninstall, dev commands (root, outside `docs/`) | Building or running the app | roy-elia |
 | `THIRD_PARTY_NOTICES.md` | Licences of bundled fonts, libraries and models (root, outside `docs/`) | Adding or changing fonts or dependencies | roy-elia |
-| `docs/screenshots/` | README screenshots rendered from the app's UI with sample data | Updating the README images | roy-elia |
 | `docs/architecture.md` | Components, data flow, state and invariants | Changing structure or tracing how parts connect | roy-elia |
 
 ## Where does X go
